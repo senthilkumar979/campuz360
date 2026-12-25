@@ -3,6 +3,7 @@ import { MODULES } from '@campuz360/contracts';
 import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
 import { Badge, Button, Card, EmptyState } from '@campuz360/ui';
 import { ShellLayout } from '../components/ShellLayout';
+import { getUnreadNotificationCount } from '../lib/unread-notifications';
 import { shellSignOut } from './actions';
 
 export default async function HomePage() {
@@ -14,12 +15,7 @@ export default async function HomePage() {
 
   if (user) {
     const supabase = await createClient();
-    const { count } = await supabase
-      .from('connect_notifications')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('is_read', false);
-    unread = count ?? 0;
+    unread = await getUnreadNotificationCount(supabase, user.id);
     const { count: pending } = await supabase
       .from('flow_requests')
       .select('*', { count: 'exact', head: true })

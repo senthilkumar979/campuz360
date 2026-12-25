@@ -1,6 +1,7 @@
 import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
 import { Badge, Card, EmptyState } from '@campuz360/ui';
 import { ShellLayout } from '../../components/ShellLayout';
+import { getUnreadNotificationCount } from '../../lib/unread-notifications';
 
 export default async function SearchPage({
   searchParams,
@@ -14,29 +15,34 @@ export default async function SearchPage({
 
   const communities: { id: string; name: string }[] = [];
   const events: { id: string; title: string }[] = [];
+  let unreadCount = 0;
 
-  if (user && q) {
+  if (user) {
     const supabase = await createClient();
-    if (permissions.includes('sphere.access')) {
-      const { data } = await supabase
-        .from('sphere_communities')
-        .select('id, name')
-        .ilike('name', `%${q}%`)
-        .limit(10);
-      communities.push(...(data ?? []));
-    }
-    if (permissions.includes('pulse.access')) {
-      const { data } = await supabase
-        .from('pulse_events')
-        .select('id, title')
-        .or(`title.ilike.%${q}%,description.ilike.%${q}%`)
-        .limit(10);
-      events.push(...(data ?? []));
+    unreadCount = await getUnreadNotificationCount(supabase, user.id);
+
+    if (q) {
+      if (permissions.includes('sphere.access')) {
+        const { data } = await supabase
+          .from('sphere_communities')
+          .select('id, name')
+          .ilike('name', `%${q}%`)
+          .limit(10);
+        communities.push(...(data ?? []));
+      }
+      if (permissions.includes('pulse.access')) {
+        const { data } = await supabase
+          .from('pulse_events')
+          .select('id, title')
+          .or(`title.ilike.%${q}%,description.ilike.%${q}%`)
+          .limit(10);
+        events.push(...(data ?? []));
+      }
     }
   }
 
   return (
-    <ShellLayout email={user?.email} permissions={permissions} unreadCount={0}>
+    <ShellLayout email={user?.email} permissions={permissions} unreadCount={unreadCount}>
       <h1 className="mb-4 text-3xl font-extrabold">Search results</h1>
       <p className="mb-6 text-mut">Query: {q || '(empty)'}</p>
       {!q ? <EmptyState title="Enter a search term" /> : null}
