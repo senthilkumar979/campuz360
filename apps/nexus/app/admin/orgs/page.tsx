@@ -1,15 +1,14 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
 import { Button, Card, Input, Label, ModuleChrome } from '@campuz360/ui';
 import { createOrgAction } from './actions';
 import { AutoDismissBanner } from './auto-dismiss-banner';
-import { getOrgErrorMessage, getOrgSuccessFlash, ORG_FLASH_COOKIE } from './org-schemas';
+import { getOrgErrorMessage, getOrgSuccessMessage } from './org-schemas';
 import { buildOrgTree, flattenOrgTree, type OrgMemberProfile, type OrgUnitRecord } from './org-tree';
 import { OrgTreeList } from './org-tree-list';
 
 interface OrgsPageProps {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; success?: string }>;
 }
 
 export default async function OrgsPage({ searchParams }: OrgsPageProps) {
@@ -17,9 +16,9 @@ export default async function OrgsPage({ searchParams }: OrgsPageProps) {
   if (!user) redirect('/login');
   if (!(await userHasPermission(user.id, 'nexus.admin'))) redirect('/');
 
-  const [{ error }, cookieStore] = await Promise.all([searchParams, cookies()]);
+  const { error, success } = await searchParams;
   const errorMessage = getOrgErrorMessage(error);
-  const successFlash = getOrgSuccessFlash(cookieStore.get(ORG_FLASH_COOKIE)?.value);
+  const successMessage = getOrgSuccessMessage(success);
 
   const supabase = await createClient();
   const [{ data: orgRows }, { data: profileRows }] = await Promise.all([
@@ -58,20 +57,21 @@ export default async function OrgsPage({ searchParams }: OrgsPageProps) {
         </p>
       </div>
 
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="mb-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm font-semibold text-danger"
-        >
-          {errorMessage}
-        </div>
+      {errorMessage && error ? (
+        <AutoDismissBanner
+          key={`error-${error}`}
+          message={errorMessage}
+          nonce={`error-${error}`}
+          tone="error"
+          durationMs={3500}
+        />
       ) : null}
 
-      {successFlash ? (
+      {successMessage && success ? (
         <AutoDismissBanner
-          key={successFlash.nonce}
-          message={successFlash.message}
-          nonce={successFlash.nonce}
+          key={success}
+          message={successMessage}
+          nonce={success}
           durationMs={3500}
         />
       ) : null}

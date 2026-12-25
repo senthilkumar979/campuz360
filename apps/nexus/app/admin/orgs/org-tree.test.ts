@@ -3,7 +3,7 @@ import {
   assignMemberSchema,
   createOrgSchema,
   getOrgErrorMessage,
-  getOrgSuccessFlash,
+  getOrgSuccessMessage,
   removeMemberSchema,
 } from './org-schemas';
 import {
@@ -123,13 +123,10 @@ describe('org schemas and feedback maps', () => {
     expect(removeMemberSchema.safeParse({ membershipId: UUID_3, orgId: '' }).success).toBe(false);
   });
 
-  it('returns only known static messages for query and flash codes', () => {
+  it('returns only known static messages for query codes', () => {
     expect(getOrgErrorMessage('duplicate_member')).toMatch(/already a member/i);
     expect(getOrgErrorMessage('<script>alert(1)</script>')).toBeNull();
-    expect(getOrgSuccessFlash('member_removed:123')).toEqual({
-      message: 'Member removed from unit.',
-      nonce: '123',
-    });
-    expect(getOrgSuccessFlash('unknown:123')).toBeNull();
+    expect(getOrgSuccessMessage('member_removed')).toBe('Member removed from unit.');
+    expect(getOrgSuccessMessage('unknown')).toBeNull();
   });
 });

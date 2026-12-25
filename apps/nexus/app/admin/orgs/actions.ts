@@ -1,33 +1,26 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
 import {
   assignMemberSchema,
   createOrgSchema,
-  ORG_FLASH_COOKIE,
   removeMemberSchema,
   type OrgErrorCode,
   type OrgSuccessCode,
 } from './org-schemas';
 
-const ORGS_ROUTE = '/admin/orgs';
+const ORGS_REDIRECT_PATH = '/admin/orgs';
+const ORGS_REVALIDATE_PATH = '/nexus/admin/orgs';
 
 function redirectError(code: OrgErrorCode): never {
-  redirect(`${ORGS_ROUTE}?error=${code}`);
+  redirect(`${ORGS_REDIRECT_PATH}?error=${code}`);
 }
 
-async function finishSuccess(code: OrgSuccessCode): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set(ORG_FLASH_COOKIE, `${code}:${Date.now()}`, {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 5,
-  });
-  revalidatePath(ORGS_ROUTE);
+function redirectSuccess(code: OrgSuccessCode): never {
+  revalidatePath(ORGS_REVALIDATE_PATH);
+  redirect(`${ORGS_REDIRECT_PATH}?success=${code}`);
 }
 
 async function requireNexusAdmin() {
@@ -84,7 +77,7 @@ export async function createOrgAction(formData: FormData): Promise<void> {
   if (error || !created) handleDbError('createOrg insert', error);
 
   await recordAudit(supabase, actor.id, null, 'org.create', { orgUnitId: created.id, name, parentId });
-  await finishSuccess('org_created');
+  redirectSuccess('org_created');
 }
 
 export async function assignMemberAction(formData: FormData): Promise<void> {
@@ -108,7 +101,7 @@ export async function assignMemberAction(formData: FormData): Promise<void> {
   }
 
   await recordAudit(supabase, actor.id, userId, 'org.member.assign', { orgUnitId: orgId });
-  await finishSuccess('member_assigned');
+  redirectSuccess('member_assigned');
 }
 
 export async function removeMemberAction(formData: FormData): Promise<void> {
@@ -132,5 +125,5 @@ export async function removeMemberAction(formData: FormData): Promise<void> {
   if (!deleted) redirectError('membership_not_found');
 
   await recordAudit(supabase, actor.id, deleted.user_id, 'org.member.remove', { orgUnitId: orgId, membershipId });
-  await finishSuccess('member_removed');
+  redirectSuccess('member_removed');
 }

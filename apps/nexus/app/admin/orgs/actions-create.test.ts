@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   userHasPermission: vi.fn(),
   createClient: vi.fn(),
-  cookieSet: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new RedirectSignal(url);
@@ -17,7 +16,6 @@ vi.mock('@campuz360/auth/server', () => ({
   userHasPermission: mocks.userHasPermission,
   createClient: mocks.createClient,
 }));
-vi.mock('next/headers', () => ({ cookies: vi.fn(async () => ({ set: mocks.cookieSet })) }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 
@@ -64,9 +62,10 @@ describe('org admin auth guards and createOrgAction', () => {
         table === 'org_units' ? { insert: insertOrg } : { insert: auditInsert },
     });
 
-    await expect(
+    await expectRedirect(
       createOrgAction(makeForm({ name: '  Engineering  ', parentId: '', actorId: TEST_IDS.spoofedActor })),
-    ).resolves.toBeUndefined();
+      '/admin/orgs?success=org_created',
+    );
     expect(insertOrg).toHaveBeenCalledWith({ name: 'Engineering', parent_id: null });
     expect(auditInsert).toHaveBeenCalledWith({
       actor_id: TEST_IDS.admin,
@@ -74,13 +73,7 @@ describe('org admin auth guards and createOrgAction', () => {
       action: 'org.create',
       meta: { orgUnitId: TEST_IDS.org, name: 'Engineering', parentId: null },
     });
-    expect(mocks.cookieSet).toHaveBeenCalledWith(
-      'nexus_orgs_flash',
-      expect.stringMatching(/^org_created:\d+$/),
-      expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 5 }),
-    );
-    expect(mocks.revalidatePath).toHaveBeenCalledWith('/admin/orgs');
-    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/nexus/admin/orgs');
   });
 
   it('creates a child unit when parent exists and rejects missing parents', async () => {
@@ -98,17 +91,12 @@ describe('org admin auth guards and createOrgAction', () => {
           : { insert: auditInsert },
     });
 
-    await expect(
+    await expectRedirect(
       createOrgAction(makeForm({ name: 'Computer Science', parentId: TEST_IDS.parent })),
-    ).resolves.toBeUndefined();
-    expect(insertOrg).toHaveBeenCalledWith({ name: 'Computer Science', parent_id: TEST_IDS.parent });
-    expect(mocks.cookieSet).toHaveBeenCalledWith(
-      'nexus_orgs_flash',
-      expect.stringMatching(/^org_created:\d+$/),
-      expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 5 }),
+      '/admin/orgs?success=org_created',
     );
-    expect(mocks.revalidatePath).toHaveBeenCalledWith('/admin/orgs');
-    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(insertOrg).toHaveBeenCalledWith({ name: 'Computer Science', parent_id: TEST_IDS.parent });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/nexus/admin/orgs');
     await expectRedirect(
       createOrgAction(makeForm({ name: 'Orphan Dept', parentId: TEST_IDS.parent })),
       '/admin/orgs?error=parent_not_found',

@@ -45,8 +45,6 @@ export const ORG_SUCCESS_MESSAGES = {
   member_removed: 'Member removed from unit.',
 } as const;
 
-export const ORG_FLASH_COOKIE = 'nexus_orgs_flash';
-
 export type OrgErrorCode = keyof typeof ORG_ERROR_MESSAGES;
 export type OrgSuccessCode = keyof typeof ORG_SUCCESS_MESSAGES;
 
@@ -55,14 +53,7 @@ export function getOrgErrorMessage(code?: string): string | null {
   return ORG_ERROR_MESSAGES[code as OrgErrorCode];
 }
 
-export function getOrgSuccessFlash(
-  raw?: string,
-): { message: string; nonce: string } | null {
-  if (!raw) return null;
-  const [code, nonce] = raw.split(':');
+export function getOrgSuccessMessage(code?: string): string | null {
   if (!code || !(code in ORG_SUCCESS_MESSAGES)) return null;
-  return {
-    message: ORG_SUCCESS_MESSAGES[code as OrgSuccessCode],
-    nonce: nonce || code,
-  };
+  return ORG_SUCCESS_MESSAGES[code as OrgSuccessCode];
 }
