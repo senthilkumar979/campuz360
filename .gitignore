@@ -13,5 +13,3 @@ test-results
 .DS_Store
 coverage
 .supabase/
-supabase/.temp/
-supabase/config.toml
