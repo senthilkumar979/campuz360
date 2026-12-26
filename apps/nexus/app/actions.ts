@@ -2,37 +2,48 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { profileUpdateSchema, signInSchema } from '@campuz360/contracts';
+import { profileUpdateSchema } from '@campuz360/contracts';
+import { NEXUS_LOGIN_PATH, shellUrl } from '@campuz360/auth';
 import { createClient, getUser } from '@campuz360/auth/server';
+import {
+  buildLoginFeedbackUrl,
+  mapAuthErrorCode,
+  validateCredentials,
+  validateResetEmail,
+} from '../lib/auth-feedback';
 
-export async function signInAction(formData: FormData) {
-  const parsed = signInSchema.safeParse({
-    email: formData.get('email'),
-    password: formData.get('password'),
-  });
-  if (!parsed.success) return;
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return;
+export async function signInAction(formData: FormData): Promise<void> {
+  const check = validateCredentials(formData.get('email'), formData.get('password'));
+  if (!check.ok) redirect(buildLoginFeedbackUrl({ flow: 'signin', error: 'invalid_input', fields: check.fields }));
+  let authError: unknown = null;
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword(check.data);
+    authError = error;
+  } catch (err) {
+    authError = err;
+  }
+  if (authError) redirect(buildLoginFeedbackUrl({ flow: 'signin', error: mapAuthErrorCode('signin', authError) }));
   redirect('/');
 }
 
-export async function signUpAction(formData: FormData) {
-  const parsed = signInSchema.safeParse({
-    email: formData.get('email'),
-    password: formData.get('password'),
-  });
-  if (!parsed.success) return;
-
+export async function signUpAction(formData: FormData): Promise<void> {
+  const check = validateCredentials(formData.get('email'), formData.get('password'));
+  if (!check.ok) redirect(buildLoginFeedbackUrl({ flow: 'signup', error: 'invalid_input', fields: check.fields }));
   const displayName = String(formData.get('displayName') ?? '').trim();
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: { data: { display_name: displayName || undefined } },
-  });
-  if (error) return;
+  let authError: unknown = null;
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signUp({
+      email: check.data.email,
+      password: check.data.password,
+      options: { data: { display_name: displayName || undefined } },
+    });
+    authError = error;
+  } catch (err) {
+    authError = err;
+  }
+  if (authError) redirect(buildLoginFeedbackUrl({ flow: 'signup', error: mapAuthErrorCode('signup', authError) }));
   redirect('/');
 }
 
@@ -42,13 +53,21 @@ export async function signOutAction() {
   redirect('/login');
 }
 
-export async function resetPasswordAction(formData: FormData) {
-  const email = String(formData.get('email') ?? '');
-  const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/nexus/login`,
-  });
-  return;
+export async function resetPasswordAction(formData: FormData): Promise<void> {
+  const check = validateResetEmail(formData.get('email'));
+  if (!check.ok) redirect(buildLoginFeedbackUrl({ flow: 'reset', error: 'invalid_input', fields: check.fields }));
+  let authError: unknown = null;
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(check.email, {
+      redirectTo: shellUrl(NEXUS_LOGIN_PATH),
+    });
+    authError = error;
+  } catch (err) {
+    authError = err;
+  }
+  if (authError) redirect(buildLoginFeedbackUrl({ flow: 'reset', error: mapAuthErrorCode('reset', authError) }));
+  redirect(buildLoginFeedbackUrl({ flow: 'reset', status: 'reset_sent' }));
 }
 
 export async function updateProfileAction(formData: FormData) {
