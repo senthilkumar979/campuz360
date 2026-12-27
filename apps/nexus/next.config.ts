@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
     return config;
   },
   basePath: '/nexus',
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '12mb',
+    },
+  },
   transpilePackages: ['@campuz360/ui', '@campuz360/auth', '@campuz360/contracts'],
 };
 

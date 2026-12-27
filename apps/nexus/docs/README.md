@@ -62,7 +62,7 @@ On signup, trigger `handle_new_user` creates a profile and assigns the default *
 Default roles: `user`, `module_admin`, `platform_admin` (see migration seed + `@campuz360/contracts` `ROLE_KEYS`).
 
 > [!WARNING] First admin
-> There is no automatic `platform_admin` for the first signup. Promote a user in Supabase SQL/Studio, then use Directory to grant further roles.
+> The first signup receives only the default `user` role; there is no automatic `platform_admin`. Platform operators must follow the privileged, environment-specific procedure in `apps/nexus/docs/first-platform-admin-runbook.md`. Run it only in a trusted Supabase administrative context. The application and browser never need a `service_role` key.
 
 ## Auth rules
 

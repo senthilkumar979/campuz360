@@ -83,9 +83,6 @@ supabase db reset
 
 ## Promote a platform admin
 
-After signup, in your Supabase SQL editor:
-
-```sql
-insert into public.user_roles (user_id, role_id)
-select '<USER_UUID>', id from public.roles where key = 'platform_admin';
-```
+This is a privileged, operator-only procedure. After signup, platform operators
+must follow the [Nexus first-platform-admin runbook](./apps/nexus/docs/first-platform-admin-runbook.md).
+The application and browser never need a `service_role` key.
