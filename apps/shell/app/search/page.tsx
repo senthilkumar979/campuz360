@@ -1,69 +1,86 @@
+import { redirect } from 'next/navigation';
+import { NEXUS_LOGIN_PATH, shellUrl } from '@campuz360/auth';
 import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
 import { Badge, Card, EmptyState } from '@campuz360/ui';
 import { ShellLayout } from '../../components/ShellLayout';
+import {
+  isUserProfileActive,
+  normalizeSearchQuery,
+  searchPermittedModules,
+} from '../../lib/search';
+import { getUnreadNotificationCount } from '../../lib/unread-notifications';
 
 export default async function SearchPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const { q = '' } = await searchParams;
   const configured = hasSupabaseEnv();
   const user = configured ? await getUser() : null;
-  const permissions = user ? await getUserPermissions(user.id) : [];
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
 
-  const communities: { id: string; name: string }[] = [];
-  const events: { id: string; title: string }[] = [];
+  const supabase = await createClient();
+  const isActive = await isUserProfileActive(supabase, user.id);
+  if (!isActive) redirect(shellUrl(NEXUS_LOGIN_PATH));
 
-  if (user && q) {
-    const supabase = await createClient();
-    if (permissions.includes('sphere.access')) {
-      const { data } = await supabase
-        .from('sphere_communities')
-        .select('id, name')
-        .ilike('name', `%${q}%`)
-        .limit(10);
-      communities.push(...(data ?? []));
-    }
-    if (permissions.includes('pulse.access')) {
-      const { data } = await supabase
-        .from('pulse_events')
-        .select('id, title')
-        .or(`title.ilike.%${q}%,description.ilike.%${q}%`)
-        .limit(10);
-      events.push(...(data ?? []));
-    }
-  }
+  const [{ q }, permissions, unreadCount] = await Promise.all([
+    searchParams,
+    getUserPermissions(user.id),
+    getUnreadNotificationCount(supabase, user.id),
+  ]);
+
+  const query = normalizeSearchQuery(q);
+  const { communities, events, canSearchSphere, canSearchPulse } =
+    await searchPermittedModules(supabase, query, permissions);
+  const hasAnySearchAccess = canSearchSphere || canSearchPulse;
 
   return (
-    <ShellLayout email={user?.email} permissions={permissions} unreadCount={0}>
+    <ShellLayout email={user.email} permissions={permissions} unreadCount={unreadCount}>
       <h1 className="mb-4 text-3xl font-extrabold">Search results</h1>
-      <p className="mb-6 text-mut">Query: {q || '(empty)'}</p>
-      {!q ? <EmptyState title="Enter a search term" /> : null}
-      <div className="grid gap-6 md:grid-cols-2">
-        <section>
-          <h2 className="mb-2 font-bold">
-            <Badge>Sphere</Badge> Communities
-          </h2>
-          {communities.map((c) => (
-            <Card key={c.id} className="mb-2">
-              <a href={`/sphere/communities/${c.id}`}>{c.name}</a>
-            </Card>
-          ))}
-          {!communities.length ? <p className="text-sm text-mut">No communities</p> : null}
-        </section>
-        <section>
-          <h2 className="mb-2 font-bold">
-            <Badge tone="accent">Pulse</Badge> Events
-          </h2>
-          {events.map((e) => (
-            <Card key={e.id} className="mb-2">
-              <a href={`/pulse/events/${e.id}`}>{e.title}</a>
-            </Card>
-          ))}
-          {!events.length ? <p className="text-sm text-mut">No events</p> : null}
-        </section>
-      </div>
+      <p className="mb-6 text-mut">Query: {query || '(empty)'}</p>
+
+      {!query ? (
+        <EmptyState title="Enter a search term" />
+      ) : !hasAnySearchAccess ? (
+        <EmptyState
+          title="No searchable modules"
+          description="You do not have access to searchable modules."
+        />
+      ) : (
+        <div
+          className={
+            canSearchSphere && canSearchPulse ? 'grid gap-6 md:grid-cols-2' : 'grid gap-6'
+          }
+        >
+          {canSearchSphere ? (
+            <section>
+              <h2 className="mb-2 font-bold">
+                <Badge>Sphere</Badge> Communities
+              </h2>
+              {communities.map((c) => (
+                <Card key={c.id} className="mb-2">
+                  <a href={`/sphere/communities/${c.id}`}>{c.name}</a>
+                </Card>
+              ))}
+              {!communities.length ? <p className="text-sm text-mut">No communities</p> : null}
+            </section>
+          ) : null}
+
+          {canSearchPulse ? (
+            <section>
+              <h2 className="mb-2 font-bold">
+                <Badge tone="accent">Pulse</Badge> Events
+              </h2>
+              {events.map((e) => (
+                <Card key={e.id} className="mb-2">
+                  <a href={`/pulse/events/${e.id}`}>{e.title}</a>
+                </Card>
+              ))}
+              {!events.length ? <p className="text-sm text-mut">No events</p> : null}
+            </section>
+          ) : null}
+        </div>
+      )}
     </ShellLayout>
   );
 }

@@ -16,6 +16,7 @@ export default async function NexusHome() {
     .eq('is_active', true);
 
   const isAdmin = permissions.includes('nexus.admin');
+  const canAudit = isAdmin || permissions.includes('nexus.audit');
 
   return (
     <ModuleChrome
@@ -30,9 +31,9 @@ export default async function NexusHome() {
           ? [
               { href: '/nexus/admin/roles', label: 'Roles' },
               { href: '/nexus/admin/orgs', label: 'Orgs' },
-              { href: '/nexus/admin/audit', label: 'Audit' },
             ]
           : []),
+        ...(canAudit ? [{ href: '/nexus/admin/audit', label: 'Audit' }] : []),
       ]}
     >
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
