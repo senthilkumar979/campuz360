@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
-import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
+import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
 import {
   Badge,
   Button,
@@ -48,8 +47,7 @@ export default async function ConnectHome({
 }: {
   searchParams: Promise<{ page?: string; pageSize?: string; view?: string; sort?: string; dir?: string }>;
 }) {
-  const user = await getUser();
-  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const user = await requireActiveUser();
   const params = await searchParams;
   const { page, pageSize } = parseListQuery(params);
   const view = parseListView(params.view);

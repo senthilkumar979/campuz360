@@ -2,8 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createClient, getUser } from '@campuz360/auth/server';
+import { createClient } from '@campuz360/auth/server';
 import { campusNowIso } from '@campuz360/ui';
+import { requireActiveUser } from '../../lib/access';
 import {
   AVATAR_BUCKET,
   getAvatarPath,
@@ -16,8 +17,7 @@ function fail(code: string): never {
 }
 
 export async function uploadAvatarAction(formData: FormData): Promise<void> {
-  const user = await getUser();
-  if (!user) redirect('/login');
+  const user = await requireActiveUser();
 
   const avatarEntry = formData.get('avatar');
   if (!(avatarEntry instanceof File)) {

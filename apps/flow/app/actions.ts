@@ -2,11 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { leaveRequestSchema } from '@campuz360/contracts';
-import { createClient, getUser } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions,getActiveUser } from '@campuz360/auth/server';
 import { campusFail, campusOk } from '@campuz360/ui';
+import { canApproveFlow, resolveDecisionTransition } from '../lib/decide';
 
 export async function submitLeaveAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required', 'Sign in to submit a leave request.');
   const parsed = leaveRequestSchema.safeParse({
     dateFrom: formData.get('dateFrom'),
@@ -53,37 +54,59 @@ export async function submitLeaveAction(formData: FormData) {
 }
 
 export async function decideRequestAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
-  const id = String(formData.get('requestId'));
-  const decision = String(formData.get('decision'));
-  const comment = String(formData.get('comment') ?? '');
-  const supabase = await createClient();
+  const permissions = await getUserPermissions(user.id);
+  if (!canApproveFlow(permissions)) {
+    return campusFail('Not authorized', 'Only approvers can decide leave requests.');
+  }
+  const id = String(formData.get('requestId') ?? '').trim();
+  const decision = String(formData.get('decision') ?? '').trim();
+  const comment = String(formData.get('comment') ?? '').trim();
+  if (!id || (decision !== 'approve' && decision !== 'reject')) {
+    return campusFail('Invalid decision request');
+  }
 
-  const { data: req } = await supabase.from('flow_requests').select('*').eq('id', id).single();
+  const supabase = await createClient();
+  const { data: req } = await supabase
+    .from('flow_requests')
+    .select('id, requester_id, status, current_stage')
+    .eq('id', id)
+    .single();
   if (!req) return campusFail('Request not found');
 
-  if (decision === 'reject') {
-    await supabase.from('flow_requests').update({ status: 'rejected', current_stage: 'done' }).eq('id', id);
-    await supabase.from('flow_approval_events').insert({
-      request_id: id, actor_id: user.id, action: 'reject', stage: req.current_stage, comment,
-    });
-  } else if (req.current_stage === 'advisor') {
-    await supabase.from('flow_requests').update({ status: 'advisor_approved', current_stage: 'registrar' }).eq('id', id);
-    await supabase.from('flow_approval_events').insert({
-      request_id: id, actor_id: user.id, action: 'approve', stage: 'advisor', comment,
-    });
-  } else {
-    await supabase.from('flow_requests').update({ status: 'completed', current_stage: 'done' }).eq('id', id);
-    await supabase.from('flow_approval_events').insert({
-      request_id: id, actor_id: user.id, action: 'approve', stage: 'registrar', comment,
-    });
+  const transition = resolveDecisionTransition(req, decision);
+  if (!transition) {
+    return campusFail('Request cannot be decided', 'This request is no longer awaiting that action.');
+  }
+
+  const { data: updated, error: updateError } = await supabase
+    .from('flow_requests')
+    .update({ status: transition.nextStatus, current_stage: transition.nextStage })
+    .eq('id', id)
+    .eq('status', req.status)
+    .eq('current_stage', req.current_stage)
+    .select('id')
+    .maybeSingle();
+  if (updateError || !updated) {
+    return campusFail('Could not update request', 'Please refresh and try again.');
+  }
+
+  const { error: eventError } = await supabase.from('flow_approval_events').insert({
+    request_id: id,
+    actor_id: user.id,
+    action: transition.eventAction,
+    stage: transition.eventStage,
+    comment,
+  });
+  if (eventError) {
+    return campusFail('Could not record decision history', 'Please contact an administrator.');
   }
 
   await supabase.rpc('create_notification', {
     p_user_id: req.requester_id,
     p_title: 'Leave request updated',
-    p_message: `Your request was ${decision === 'reject' ? 'rejected' : 'approved'}.`,
+    p_message: `Your request was ${transition.eventAction === 'reject' ? 'rejected' : 'approved'}.`,
     p_link: `/flow/requests/${id}`,
     p_category: 'workflow',
   });
@@ -91,8 +114,9 @@ export async function decideRequestAction(formData: FormData) {
   revalidatePath('/flow');
   revalidatePath('/flow/tasks');
   revalidatePath(`/flow/requests/${id}`);
-  return campusOk(decision === 'reject' ? 'Leave request rejected' : 'Leave request approved', {
-    description: decision === 'reject' ? 'The requester will see the rejection.' : 'The request moved to the next stage.',
-    tone: decision === 'reject' ? 'warning' : 'success',
+  return campusOk(transition.eventAction === 'reject' ? 'Leave request rejected' : 'Leave request approved', {
+    description:
+      transition.eventAction === 'reject' ? 'The requester will see the rejection.' : 'The request moved to the next stage.',
+    tone: transition.eventAction === 'reject' ? 'warning' : 'success',
   });
 }

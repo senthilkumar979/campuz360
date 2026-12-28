@@ -1,8 +1,10 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import type { Permission } from '@campuz360/contracts';
 import { getSupabaseEnv, hasSupabaseEnv } from './env';
+import { NEXUS_LOGIN_PATH, NEXUS_SUSPENDED_PATH, shellUrl } from './urls';
 
 export { hasSupabaseEnv };
 
@@ -51,4 +53,31 @@ export const getUserPermissions = cache(async (userId: string): Promise<Permissi
 export async function userHasPermission(userId: string, permission: Permission) {
   const permissions = await getUserPermissions(userId);
   return permissions.includes(permission);
+}
+
+export async function isUserActive(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('is_active')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error || !data) return false;
+  return data.is_active === true;
+}
+
+export async function requireActiveUser() {
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const isActive = await isUserActive(user.id);
+  if (!isActive) redirect(shellUrl(NEXUS_SUSPENDED_PATH));
+  return user;
+}
+
+export async function getActiveUser() {
+  const user = await getUser();
+  if (!user) return null;
+  const isActive = await isUserActive(user.id);
+  if (!isActive) return null;
+  return user;
 }

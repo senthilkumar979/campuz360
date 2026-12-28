@@ -9,11 +9,10 @@ class RedirectSignal extends Error {
 
 const mocks = vi.hoisted(() => ({
   hasSupabaseEnv: vi.fn(),
-  getUser: vi.fn(),
+  requireActiveUser: vi.fn(),
   getUserPermissions: vi.fn(),
   createClient: vi.fn(),
   getUnreadNotificationCount: vi.fn(),
-  isUserProfileActive: vi.fn(),
   searchPermittedModules: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new RedirectSignal(url);
@@ -23,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@campuz360/auth/server', () => ({
   hasSupabaseEnv: mocks.hasSupabaseEnv,
-  getUser: mocks.getUser,
+  requireActiveUser: mocks.requireActiveUser,
   getUserPermissions: mocks.getUserPermissions,
   createClient: mocks.createClient,
 }));
@@ -35,7 +34,6 @@ vi.mock('../../lib/search', async () => {
   const actual = await vi.importActual<typeof import('../../lib/search')>('../../lib/search');
   return {
     ...actual,
-    isUserProfileActive: mocks.isUserProfileActive,
     searchPermittedModules: mocks.searchPermittedModules,
   };
 });
@@ -54,9 +52,8 @@ describe('/search page auth and permission gating', () => {
     vi.stubGlobal('React', React);
     delete process.env.NEXT_PUBLIC_SITE_URL;
     mocks.hasSupabaseEnv.mockReturnValue(true);
-    mocks.getUser.mockResolvedValue({ id: 'u1', email: 'student@campus.edu' });
+    mocks.requireActiveUser.mockResolvedValue({ id: 'u1', email: 'student@campus.edu' });
     mocks.createClient.mockResolvedValue({});
-    mocks.isUserProfileActive.mockResolvedValue(true);
     mocks.getUserPermissions.mockResolvedValue(['sphere.access', 'pulse.access']);
     mocks.getUnreadNotificationCount.mockResolvedValue(2);
     mocks.searchPermittedModules.mockResolvedValue({
@@ -74,25 +71,28 @@ describe('/search page auth and permission gating', () => {
   });
 
   it('redirects signed-out visitors to local /nexus/login via shellUrl', async () => {
-    mocks.getUser.mockResolvedValue(null);
+    mocks.requireActiveUser.mockRejectedValue(new RedirectSignal('http://localhost:3000/nexus/login'));
     await expect(SearchPage({ searchParams: Promise.resolve({ q: 'ai' }) })).rejects.toMatchObject({
       url: 'http://localhost:3000/nexus/login',
     });
     expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
-  it('uses deployed NEXT_PUBLIC_SITE_URL for login redirect', async () => {
+  it('uses deployed NEXT_PUBLIC_SITE_URL for login redirect when Supabase is unconfigured', async () => {
     process.env.NEXT_PUBLIC_SITE_URL = 'https://campus.example.edu/';
-    mocks.getUser.mockResolvedValue(null);
+    mocks.hasSupabaseEnv.mockReturnValue(false);
     await expect(SearchPage({ searchParams: Promise.resolve({}) })).rejects.toMatchObject({
       url: 'https://campus.example.edu/nexus/login',
     });
+    expect(mocks.requireActiveUser).not.toHaveBeenCalled();
   });
 
   it('blocks suspended users before reading permissions, unread counts, or search sources', async () => {
-    mocks.isUserProfileActive.mockResolvedValue(false);
+    mocks.requireActiveUser.mockRejectedValue(
+      new RedirectSignal('http://localhost:3000/nexus/suspended'),
+    );
     await expect(SearchPage({ searchParams: Promise.resolve({ q: 'ai' }) })).rejects.toMatchObject({
-      url: 'http://localhost:3000/nexus/login',
+      url: 'http://localhost:3000/nexus/suspended',
     });
     expect(mocks.getUserPermissions).not.toHaveBeenCalled();
     expect(mocks.getUnreadNotificationCount).not.toHaveBeenCalled();

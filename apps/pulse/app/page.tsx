@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
-import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
+import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
 import {
   ListPagination,
   ListToolbar,
@@ -29,8 +28,7 @@ export default async function PulseHome({
 }: {
   searchParams: Promise<{ q?: string; page?: string; pageSize?: string; view?: string; sort?: string; dir?: string }>;
 }) {
-  const user = await getUser();
-  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const user = await requireActiveUser();
   const params = await searchParams;
   const q = params.q?.trim();
   const { page, pageSize } = parseListQuery(params);

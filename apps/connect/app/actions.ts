@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { announcementSchema } from '@campuz360/contracts';
-import { createClient, getUser } from '@campuz360/auth/server';
+import { createClient, getActiveUser } from '@campuz360/auth/server';
 import { campusFail, campusNowIso, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
 
 export async function publishAnnouncementAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required', 'Sign in to publish a campus notice.');
   const parsed = announcementSchema.safeParse({
     title: formData.get('title'),
@@ -44,7 +44,7 @@ export async function publishAnnouncementAction(formData: FormData) {
 }
 
 export async function markReadAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const id = String(formData.get('id'));
   const supabase = await createClient();
@@ -59,7 +59,7 @@ export async function markReadAction(formData: FormData) {
 }
 
 export async function markUnreadAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const ids = String(formData.get('ids') ?? '')
     .split(',')
@@ -74,7 +74,7 @@ export async function markUnreadAction(formData: FormData) {
 }
 
 export async function deleteNotificationAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const id = String(formData.get('id'));
   const supabase = await createClient();
@@ -85,7 +85,7 @@ export async function deleteNotificationAction(formData: FormData) {
 }
 
 export async function markAllReadAction(_formData?: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { data: unread } = await supabase
@@ -104,7 +104,7 @@ export async function markAllReadAction(_formData?: FormData) {
 }
 
 export async function savePrefsAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const payload = {

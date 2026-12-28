@@ -122,6 +122,9 @@ describe('buildLoginFeedbackUrl and parseLoginFeedback', () => {
       fields: ['email', 'password'],
     });
     expect(url).toBe('/login?flow=signup&error=invalid_input&fields=email%2Cpassword');
+    expect(buildLoginFeedbackUrl({ flow: 'reset', status: 'reset_sent' })).toBe(
+      '/forgot-password?flow=reset&status=reset_sent',
+    );
     expect(parseLoginFeedback({ flow: 'signup', error: 'invalid_input', fields: 'email,password' }))
       .toEqual({
         flow: 'signup',

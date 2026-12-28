@@ -1,14 +1,11 @@
-import { redirect } from 'next/navigation';
-import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
-import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
+import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
 import { Button, CampusToastForm, Card, DialogFormFooter, FormModal, ModuleChrome } from '@campuz360/ui';
 import { savePrefsAction } from '../actions';
 import { loadCampusInboxPreview } from '../../lib/inbox-preview';
 import { CONNECT_NAV } from '../../lib/nav';
 
 export default async function SettingsPage() {
-  const user = await getUser();
-  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const user = await requireActiveUser();
   const supabase = await createClient();
   const { data: prefs } = await supabase.from('connect_preferences').select('*').eq('user_id', user.id).maybeSingle();
 

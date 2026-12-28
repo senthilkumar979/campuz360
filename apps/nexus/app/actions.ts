@@ -2,10 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 import { profileUpdateSchema } from '@campuz360/contracts';
 import { shellUrl } from '@campuz360/auth';
-import { createClient, getUser } from '@campuz360/auth/server';
+import { createClient } from '@campuz360/auth/server';
 import { campusFail, campusNowIso, campusOk } from '@campuz360/ui';
+import { getActiveAdminForAction, getActiveUserForAction, isUserActive } from '../lib/access';
 import {
   buildLoginFeedbackUrl,
   mapAuthErrorCode,
@@ -17,14 +19,19 @@ export async function signInAction(formData: FormData): Promise<void> {
   const check = validateCredentials(formData.get('email'), formData.get('password'));
   if (!check.ok) redirect(buildLoginFeedbackUrl({ flow: 'signin', error: 'invalid_input', fields: check.fields }));
   let authError: unknown = null;
+  let signedInUserId: string | null = null;
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword(check.data);
+    const { data, error } = await supabase.auth.signInWithPassword(check.data);
     authError = error;
+    signedInUserId = data.user?.id ?? null;
   } catch (err) {
     authError = err;
   }
   if (authError) redirect(buildLoginFeedbackUrl({ flow: 'signin', error: mapAuthErrorCode('signin', authError) }));
+  if (signedInUserId && !(await isUserActive(signedInUserId))) {
+    redirect('/suspended');
+  }
   redirect('/');
 }
 
@@ -72,7 +79,7 @@ export async function resetPasswordAction(formData: FormData): Promise<void> {
 }
 
 export async function updateProfileAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUserForAction();
   if (!user) return campusFail('Sign in required');
   const parsed = profileUpdateSchema.safeParse({
     displayName: formData.get('displayName'),
@@ -95,14 +102,9 @@ export async function updateProfileAction(formData: FormData) {
 }
 
 export async function assignRoleAction(formData: FormData) {
-  const user = await getUser();
-  if (!user) return campusFail('Sign in required');
-  const supabase = await createClient();
-  const { data: allowed } = await supabase.rpc('has_permission', {
-    p_user_id: user.id,
-    p_permission: 'nexus.admin',
-  });
-  if (!allowed) return campusFail('Not allowed', 'Only Nexus admins can grant roles.');
+  const admin = await getActiveAdminForAction();
+  if (!admin) return campusFail('Not allowed', 'Only active Nexus admins can grant roles.');
+  const { user, supabase } = admin;
 
   const targetId = String(formData.get('userId'));
   const roleId = String(formData.get('roleId'));
@@ -126,24 +128,36 @@ export async function assignRoleAction(formData: FormData) {
   return campusOk('Role granted', { description: 'The directory and role list are updated.' });
 }
 
+const suspendUserSchema = z.object({ userId: z.string().uuid() });
+
 export async function suspendUserAction(formData: FormData) {
-  const user = await getUser();
-  if (!user) return campusFail('Sign in required');
-  const supabase = await createClient();
-  const { data: allowed } = await supabase.rpc('has_permission', {
-    p_user_id: user.id,
-    p_permission: 'nexus.admin',
-  });
-  if (!allowed) return campusFail('Not allowed', 'Only Nexus admins can suspend accounts.');
-  const targetId = String(formData.get('userId'));
-  const { error } = await supabase.from('profiles').update({ is_active: false }).eq('id', targetId);
-  if (error) return campusFail('Could not suspend account');
-  await supabase.from('audit_events').insert({
+  const admin = await getActiveAdminForAction();
+  if (!admin) return campusFail('Not allowed', 'Only active Nexus admins can suspend accounts.');
+  const { user, supabase } = admin;
+  const parsed = suspendUserSchema.safeParse({ userId: formData.get('userId') });
+  if (!parsed.success || parsed.data.userId === user.id) {
+    return campusFail('Could not suspend account');
+  }
+  const targetId = parsed.data.userId;
+
+  const { error: updateError } = await supabase
+    .from('profiles')
+    .update({ is_active: false })
+    .eq('id', targetId);
+  if (updateError) return campusFail('Could not suspend account');
+
+  const { error: auditError } = await supabase.from('audit_events').insert({
     actor_id: user.id,
     target_id: targetId,
     action: 'user.suspend',
     meta: {},
   });
-  revalidatePath('/nexus/directory');
+  revalidatePath('/directory');
+  if (auditError) {
+    return campusOk('Account suspended', {
+      tone: 'warning',
+      description: 'The account is suspended, but the audit entry could not be recorded.',
+    });
+  }
   return campusOk('Account suspended', { tone: 'warning', description: 'The person can no longer sign in.' });
 }

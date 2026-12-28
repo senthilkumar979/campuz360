@@ -1,13 +1,14 @@
 import { redirect } from 'next/navigation';
 import { NEXUS_LOGIN_PATH, shellUrl } from '@campuz360/auth';
-import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
+import {
+  createClient,
+  getUserPermissions,
+  hasSupabaseEnv,
+  requireActiveUser,
+} from '@campuz360/auth/server';
 import { Badge, Card, EmptyState } from '@campuz360/ui';
 import { ShellLayout } from '../../components/ShellLayout';
-import {
-  isUserProfileActive,
-  normalizeSearchQuery,
-  searchPermittedModules,
-} from '../../lib/search';
+import { normalizeSearchQuery, searchPermittedModules } from '../../lib/search';
 import { getRecentNotifications, getUnreadNotificationCount } from '../../lib/unread-notifications';
 
 export default async function SearchPage({
@@ -16,12 +17,10 @@ export default async function SearchPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const configured = hasSupabaseEnv();
-  const user = configured ? await getUser() : null;
-  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  if (!configured) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const user = await requireActiveUser();
 
   const supabase = await createClient();
-  const isActive = await isUserProfileActive(supabase, user.id);
-  if (!isActive) redirect(shellUrl(NEXUS_LOGIN_PATH));
 
   const [{ q }, permissions, unreadCount, notifications] = await Promise.all([
     searchParams,

@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
-import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
+import { createClient, getUserPermissions, requireActiveUser, userHasPermission } from '@campuz360/auth/server';
 import {
   EmptyState,
   ListPagination,
@@ -31,8 +30,7 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<{ page?: string; pageSize?: string }>;
 }) {
-  const user = await getUser();
-  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const user = await requireActiveUser();
   const canApprove =
     (await userHasPermission(user.id, 'flow.leave.approve')) || (await userHasPermission(user.id, 'flow.admin'));
   if (!canApprove) redirect('/');

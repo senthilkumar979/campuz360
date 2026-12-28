@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { communityCreateSchema } from '@campuz360/contracts';
-import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { createClient, getActiveUser, getUserPermissions } from '@campuz360/auth/server';
 import { campusFail, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
 
 export async function createCommunityAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const parsed = communityCreateSchema.safeParse({
     name: formData.get('name'),
@@ -37,7 +37,7 @@ export async function createCommunityAction(formData: FormData) {
 }
 
 export async function joinCommunityAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const communityId = String(formData.get('communityId'));
   const isPrivate = formData.get('isPrivate') === 'true';
@@ -61,7 +61,7 @@ export async function joinCommunityAction(formData: FormData) {
 }
 
 export async function decideJoinAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const membershipId = String(formData.get('membershipId'));
   const decision = String(formData.get('decision'));
@@ -77,7 +77,7 @@ export async function decideJoinAction(formData: FormData) {
 }
 
 export async function createPostAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const communityId = String(formData.get('communityId'));
   const title = String(formData.get('title') ?? '').trim();
@@ -111,7 +111,7 @@ export async function createPostAction(formData: FormData) {
 }
 
 export async function updatePostAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const postId = String(formData.get('postId') ?? '');
   const communityId = String(formData.get('communityId') ?? '');
@@ -150,7 +150,7 @@ export async function updatePostAction(formData: FormData) {
 }
 
 export async function commentAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const body = String(formData.get('body') ?? '').trim();
   if (!body) return campusFail('Could not add comment', 'Write a comment first.');
@@ -168,7 +168,7 @@ export async function commentAction(formData: FormData) {
 }
 
 export async function deletePostAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { error } = await supabase.from('sphere_posts').delete().eq('id', String(formData.get('postId')));
@@ -178,7 +178,7 @@ export async function deletePostAction(formData: FormData) {
 }
 
 export async function reportPostAction(formData: FormData) {
-  const user = await getUser();
+  const user = await getActiveUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { error } = await supabase.from('sphere_reports').insert({

@@ -11,3 +11,4 @@ export function shellUrl(path: string): string {
 
 export const NEXUS_LOGIN_PATH = '/nexus/login';
 export const NEXUS_HOME_PATH = '/nexus';
+export const NEXUS_SUSPENDED_PATH = '/nexus/suspended';

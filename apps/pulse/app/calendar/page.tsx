@@ -1,6 +1,4 @@
-import { redirect } from 'next/navigation';
-import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
-import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
+import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
 import { ModuleChrome, PageIntro, formatCampusMonthYear, formatCampusWeekHeading } from '@campuz360/ui';
 import { EventCalendar } from '../../components/EventCalendar';
 import { addDays, parseCalendarDate, startOfWeek, toDateKey } from '../../lib/calendar';
@@ -12,8 +10,7 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<{ view?: string; date?: string }>;
 }) {
-  const user = await getUser();
-  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
+  const user = await requireActiveUser();
   const params = await searchParams;
   const view = params.view === 'week' ? 'week' : 'month';
   const date = parseCalendarDate(params.date);

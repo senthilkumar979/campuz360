@@ -1,5 +1,5 @@
 import { MODULES } from '@campuz360/contracts';
-import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { createClient, getUserPermissions } from '@campuz360/auth/server';
 import {
   Badge,
   Button,
@@ -17,7 +17,7 @@ import {
   parseSortColumn,
   parseSortDir,
 } from '@campuz360/ui';
-import { redirect } from 'next/navigation';
+import { requireActiveUser } from '../lib/access';
 import { signOutAction } from './actions';
 import { ModuleNameCell } from './ModuleNameCell';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
@@ -30,8 +30,7 @@ export default async function NexusHome({
 }: {
   searchParams?: Promise<{ view?: string; sort?: string; dir?: string }>;
 }) {
-  const user = await getUser();
-  if (!user) redirect('/login');
+  const user = await requireActiveUser();
 
   const params = (await searchParams) ?? {};
   const view = parseListView(params.view);
