@@ -1,23 +1,38 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Input, Label } from '@campuz360/ui';
-import { buildDirectoryHref } from '../../lib/directory';
+import { Button, hideCampusPageLoader, Search, showCampusPageLoader } from '@campuz360/ui';
+import {
+  buildDirectoryHref,
+  type DirectorySort,
+  type DirectorySortDir,
+  type DirectoryStatus,
+} from '../../lib/directory';
 
 interface DirectorySearchProps {
   initialQuery: string;
   isAdmin: boolean;
+  status: DirectoryStatus;
+  sort: DirectorySort;
+  dir: DirectorySortDir;
 }
 
 const DEBOUNCE_MS = 300;
 
-export function DirectorySearch({ initialQuery, isAdmin }: DirectorySearchProps) {
+export function DirectorySearch({ initialQuery, isAdmin, status, sort, dir }: DirectorySearchProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [value, setValue] = useState(initialQuery);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSubmittedRef = useRef(initialQuery.trim());
+  const label = isAdmin ? 'Search by name or email' : 'Search by name';
+
+  useEffect(() => {
+    if (!isPending) return;
+    showCampusPageLoader();
+    return () => hideCampusPageLoader();
+  }, [isPending]);
 
   useEffect(() => {
     const normalized = initialQuery.trim();
@@ -33,14 +48,14 @@ export function DirectorySearch({ initialQuery, isAdmin }: DirectorySearchProps)
     timerRef.current = setTimeout(() => {
       lastSubmittedRef.current = trimmed;
       startTransition(() => {
-        router.replace(buildDirectoryHref({ q: trimmed, page: 1 }));
+        router.replace(buildDirectoryHref({ q: trimmed, status, sort, dir }));
       });
     }, DEBOUNCE_MS);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [value, router]);
+  }, [value, router, status, sort, dir]);
 
   function clearTimer() {
     if (timerRef.current) {
@@ -49,13 +64,13 @@ export function DirectorySearch({ initialQuery, isAdmin }: DirectorySearchProps)
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearTimer();
     const trimmed = value.trim();
     lastSubmittedRef.current = trimmed;
     startTransition(() => {
-      router.replace(buildDirectoryHref({ q: trimmed, page: 1 }));
+      router.replace(buildDirectoryHref({ q: trimmed, status, sort, dir }));
     });
   }
 
@@ -64,40 +79,28 @@ export function DirectorySearch({ initialQuery, isAdmin }: DirectorySearchProps)
     setValue('');
     lastSubmittedRef.current = '';
     startTransition(() => {
-      router.replace(buildDirectoryHref({ page: 1 }));
+      router.replace(buildDirectoryHref({ status, sort, dir }));
     });
   }
 
   return (
-    <div className="mb-6">
-      <form onSubmit={handleSubmit} className="flex flex-wrap gap-2" role="search">
-        <Label htmlFor="directory-search" className="sr-only">
-          {isAdmin ? 'Search by name or email' : 'Search by name'}
-        </Label>
-        <Input
-          id="directory-search"
-          name="q"
-          type="search"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          placeholder={isAdmin ? 'Search by name or email' : 'Search by name'}
-          className="min-w-52 flex-1"
-          autoComplete="off"
-        />
-        {value ? (
-          <Button type="button" variant="ghost" onClick={handleClear}>
-            Clear
-          </Button>
-        ) : null}
-        <Button type="submit" variant="outline" disabled={isPending}>
-          Search
-        </Button>
-      </form>
-      {isPending ? (
-        <p className="mt-2 text-xs text-mut" role="status" aria-live="polite">
-          Updating results…
-        </p>
-      ) : null}
+    <div className="min-w-0 flex-1">
+      <Search
+        id="directory-search"
+        label={label}
+        placeholder={label}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onSubmit={handleSubmit}
+        disabled={isPending}
+        actions={
+          value ? (
+            <Button type="button" variant="ghost" onClick={handleClear}>
+              Clear
+            </Button>
+          ) : null
+        }
+      />
     </div>
   );
 }

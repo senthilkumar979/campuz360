@@ -21,8 +21,8 @@ Campuz360 modules are independently deployable Next.js apps behind Shell. **Sphe
 
 | Path | Purpose |
 | --- | --- |
-| `/sphere` | Search/list communities; create; request/join |
-| `/sphere/communities/[id]` | Feed, comments, join approvals, moderate |
+| `/sphere` | Search/list communities with created dates; create; request/join |
+| `/sphere/communities/[id]` | Feed, comments, join approvals, moderate; **New post** and **Edit** open drawers with rich text |
 
 Shell global search queries `sphere_communities` when the user has `sphere.access`.
 
@@ -58,7 +58,7 @@ Shell global search queries `sphere_communities` when the user has `sphere.acces
 > - Remove content / act on reports
 > - Prefer notifying users via Connect when actions matter
 
-Wrap pages with `ModuleChrome` (accent `#0ea5a4`). Unauthenticated users redirect to Nexus login.
+Wrap pages with `ModuleChrome` (accent `#0ea5a4`) and the Shell campus sidebar. The communities landing uses a module hero above search and the community grid. **Create community**, **New post**, and **Edit** open those forms in a drawer. Post content is rich text. Authors and moderators can edit a post. Unauthenticated users redirect to Nexus login.
 
 ## Local development
 
@@ -66,6 +66,10 @@ Wrap pages with `ModuleChrome` (accent `#0ea5a4`). Unauthenticated users redirec
 pnpm --filter @campuz360/sphere dev   # http://localhost:3004/sphere
 # via Shell: http://localhost:3000/sphere
 ```
+
+## Toast feedback
+
+Create, join, post, comment, edit, report, and membership decisions toast the outcome. Private join requests use a warning toast. Comments use a message toast. Reports use an info toast.
 
 ## Must not
 

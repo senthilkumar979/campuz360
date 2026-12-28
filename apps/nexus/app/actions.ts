@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { profileUpdateSchema } from '@campuz360/contracts';
 import { shellUrl } from '@campuz360/auth';
 import { createClient, getUser } from '@campuz360/auth/server';
+import { campusFail, campusNowIso, campusOk } from '@campuz360/ui';
 import {
   buildLoginFeedbackUrl,
   mapAuthErrorCode,
@@ -72,12 +73,12 @@ export async function resetPasswordAction(formData: FormData): Promise<void> {
 
 export async function updateProfileAction(formData: FormData) {
   const user = await getUser();
-  if (!user) return;
+  if (!user) return campusFail('Sign in required');
   const parsed = profileUpdateSchema.safeParse({
     displayName: formData.get('displayName'),
     phone: formData.get('phone') || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return campusFail('Could not save profile', 'Check the display name and phone.');
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -85,23 +86,23 @@ export async function updateProfileAction(formData: FormData) {
     .update({
       display_name: parsed.data.displayName,
       phone: parsed.data.phone ?? null,
-      updated_at: new Date().toISOString(),
+      updated_at: campusNowIso(),
     })
     .eq('id', user.id);
-  if (error) return;
+  if (error) return campusFail('Could not save profile', 'Please try again in a moment.');
   revalidatePath('/nexus/profile');
-  return;
+  return campusOk('Profile saved', { description: 'Your campus identity details are updated.' });
 }
 
 export async function assignRoleAction(formData: FormData) {
   const user = await getUser();
-  if (!user) return;
+  if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { data: allowed } = await supabase.rpc('has_permission', {
     p_user_id: user.id,
     p_permission: 'nexus.admin',
   });
-  if (!allowed) return;
+  if (!allowed) return campusFail('Not allowed', 'Only Nexus admins can grant roles.');
 
   const targetId = String(formData.get('userId'));
   const roleId = String(formData.get('roleId'));
@@ -112,7 +113,7 @@ export async function assignRoleAction(formData: FormData) {
     role_id: roleId,
     module_scope: moduleScope,
   });
-  if (error) return;
+  if (error) return campusFail('Could not grant role', 'Please try again in a moment.');
 
   await supabase.from('audit_events').insert({
     actor_id: user.id,
@@ -122,21 +123,21 @@ export async function assignRoleAction(formData: FormData) {
   });
   revalidatePath('/nexus/directory');
   revalidatePath('/nexus/admin/roles');
-  return;
+  return campusOk('Role granted', { description: 'The directory and role list are updated.' });
 }
 
 export async function suspendUserAction(formData: FormData) {
   const user = await getUser();
-  if (!user) return;
+  if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { data: allowed } = await supabase.rpc('has_permission', {
     p_user_id: user.id,
     p_permission: 'nexus.admin',
   });
-  if (!allowed) return;
+  if (!allowed) return campusFail('Not allowed', 'Only Nexus admins can suspend accounts.');
   const targetId = String(formData.get('userId'));
   const { error } = await supabase.from('profiles').update({ is_active: false }).eq('id', targetId);
-  if (error) return;
+  if (error) return campusFail('Could not suspend account');
   await supabase.from('audit_events').insert({
     actor_id: user.id,
     target_id: targetId,
@@ -144,5 +145,5 @@ export async function suspendUserAction(formData: FormData) {
     meta: {},
   });
   revalidatePath('/nexus/directory');
-  return;
+  return campusOk('Account suspended', { tone: 'warning', description: 'The person can no longer sign in.' });
 }

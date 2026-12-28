@@ -2,7 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import { getUser } from '@campuz360/auth/server';
-import { Badge, Button, Card, Input, Label, Logo } from '@campuz360/ui';
+import { Badge, Button, CampusFlashToasts, Card, Input, Label, Logo } from '@campuz360/ui';
 import {
   RECOVERY_COOKIE_NAME,
   classifyResetParams,
@@ -42,6 +42,10 @@ export default async function ResetPasswordPage({
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-12">
         <RecoveryHashHandler />
+        <CampusFlashToasts
+          message="Password updated"
+          description="Sign in with your new password."
+        />
         <ResetHeader heading="Password updated" />
         <Card accent="#00b3ee" role="status">
           <Badge tone="success">Success</Badge>

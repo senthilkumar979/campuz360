@@ -1,61 +1,115 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
-import { Badge, Button, Card, Input, Label, ModuleChrome } from '@campuz360/ui';
-import { createEventAction, registerAction } from './actions';
+import {
+  ListPagination,
+  ListToolbar,
+  LandingHero,
+  ModuleChrome,
+  ListViewBar,
+  Search,
+  buildQueryHref,
+  listRange,
+  listTotalPages,
+  nextSortDir,
+  parseListQuery,
+  parseListView,
+  parseSortColumn,
+  parseSortDir,
+} from '@campuz360/ui';
+import { CreateEventDrawer } from '../components/CreateEventDrawer';
+import { PulseEventBoard, type PulseEventRow } from '../components/PulseEventBoard';
+import { loadCampusInboxPreview } from '../lib/inbox-preview';
+import { PULSE_NAV } from '../lib/nav';
 
-export default async function PulseHome({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+const PULSE_SORTS = ['title', 'starts_at', 'location', 'capacity'] as const;
+
+export default async function PulseHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; page?: string; pageSize?: string; view?: string; sort?: string; dir?: string }>;
+}) {
   const user = await getUser();
   if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
-  const canOrganize = await userHasPermission(user.id, 'pulse.organize') || await userHasPermission(user.id, 'pulse.admin');
-  const { q } = await searchParams;
+  const params = await searchParams;
+  const q = params.q?.trim();
+  const { page, pageSize } = parseListQuery(params);
+  const view = parseListView(params.view);
+  const sort = parseSortColumn(params.sort, PULSE_SORTS, 'starts_at');
+  const dir = parseSortDir(params.dir, 'asc');
+  const { from, to } = listRange(page, pageSize);
   const supabase = await createClient();
-  let query = supabase.from('pulse_events').select('*, pulse_registrations(count)').order('starts_at');
+  let query = supabase
+    .from('pulse_events')
+    .select('*, pulse_registrations(count)', { count: 'exact' })
+    .order(sort, { ascending: dir === 'asc' })
+    .range(from, to);
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
-  const { data: events } = await query;
+  const [{ data: events, count }, permissions] = await Promise.all([
+    query,
+    getUserPermissions(user.id),
+  ]);
+  const inbox = await loadCampusInboxPreview(user.id);
+  const canOrganize =
+    permissions.includes('pulse.organize') || permissions.includes('pulse.admin');
+  const totalCount = count ?? 0;
+  const totalPages = listTotalPages(totalCount, pageSize);
+  const listParams = { q, pageSize, view, sort, dir };
+  if (totalCount > 0 && page > totalPages) {
+    redirect(buildQueryHref('/pulse', { ...listParams, page: totalPages }));
+  }
+  const sortHref = (column: (typeof PULSE_SORTS)[number], fallback: 'asc' | 'desc') =>
+    buildQueryHref('/pulse', {
+      ...listParams,
+      sort: column,
+      dir: nextSortDir(column, sort, dir, fallback),
+      page: 1,
+    });
 
   return (
-    <ModuleChrome title="Pulse" emoji="🎟️" color="#0369a1" homeHref="/pulse" nav={[{ href: '/pulse/calendar', label: 'Calendar' }]}>
-      <h1 className="mb-4 text-3xl font-extrabold">Events</h1>
-      <form className="mb-4 flex gap-2"><Input name="q" defaultValue={q} placeholder="Search events" /><Button type="submit" variant="outline">Search</Button></form>
-      {canOrganize ? (
-        <Card className="mb-6" accent="#0369a1">
-          <form action={createEventAction} className="grid gap-3 md:grid-cols-2">
-            <div className="space-y-1 md:col-span-2"><Label>Title</Label><Input name="title" required /></div>
-            <div className="space-y-1 md:col-span-2"><Label>Description</Label><Input name="description" required /></div>
-            <div className="space-y-1"><Label>Location</Label><Input name="location" required /></div>
-            <div className="space-y-1"><Label>Capacity</Label><Input name="capacity" type="number" defaultValue={50} required /></div>
-            <div className="space-y-1"><Label>Starts</Label><Input name="startsAt" type="datetime-local" required /></div>
-            <div className="space-y-1"><Label>Ends</Label><Input name="endsAt" type="datetime-local" required /></div>
-            <Button type="submit">Create event</Button>
-          </form>
-        </Card>
-      ) : null}
-      <div className="space-y-3">
-        {(events ?? []).map((e: any) => {
-          const count = e.pulse_registrations?.[0]?.count ?? 0;
-          const full = count >= e.capacity;
-          return (
-            <Card key={e.id}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-xl font-bold">{e.title}</h2>
-                  <p className="text-sm text-mut">{new Date(e.starts_at).toLocaleString()} · {e.location}</p>
-                  <Badge className="mt-2">{count}/{e.capacity}</Badge>
-                </div>
-                <div className="flex gap-2">
-                  <Button asChild size="sm" variant="outline"><Link href={`/pulse/events/${e.id}`}>Details</Link></Button>
-                  <form action={registerAction}>
-                    <input type="hidden" name="eventId" value={e.id} />
-                    <Button type="submit" size="sm">{full ? 'Join waiting list' : 'Register'}</Button>
-                  </form>
-                </div>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+    <ModuleChrome title="Pulse" moduleId="pulse" color="#0369a1" homeHref="/pulse" currentPath="/pulse" nav={PULSE_NAV} permissions={permissions} {...inbox}>
+      <LandingHero
+        kicker="Pulse"
+        title="Events"
+        description="Browse campus events, register, and join the waiting list when a session is full."
+        module="pulse"
+        color="#0369a1"
+        aside={
+          <>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">Calendar</p>
+            <p className="mt-2 text-lg font-bold text-white">
+              {totalCount} {totalCount === 1 ? 'event' : 'events'}
+            </p>
+            <p className="mt-2 text-sm text-white/85">
+              {canOrganize ? 'Create an event when you are ready.' : 'Open an event for details and registration.'}
+            </p>
+          </>
+        }
+      />
+      <ListViewBar
+        pathname="/pulse"
+        view={view}
+        params={listParams}
+        label="Events view"
+        leading={
+          <Search label="Search events" placeholder="Search events" defaultValue={q}>
+            <input type="hidden" name="pageSize" value={String(pageSize)} />
+            {view === 'cards' ? <input type="hidden" name="view" value="cards" /> : null}
+            <input type="hidden" name="sort" value={sort} />
+            <input type="hidden" name="dir" value={dir} />
+          </Search>
+        }
+        actions={canOrganize ? <CreateEventDrawer /> : null}
+      />
+      <ListToolbar action="/pulse" pageSize={pageSize} totalCount={totalCount} noun="events" hidden={{ q, view, sort, dir }} />
+      <PulseEventBoard
+        events={(events as PulseEventRow[]) ?? []}
+        view={view}
+        sort={sort}
+        dir={dir}
+        sortHref={sortHref}
+      />
+      <ListPagination pathname="/pulse" page={page} pageSize={pageSize} totalCount={totalCount} params={listParams} noun="events" />
     </ModuleChrome>
   );
 }

@@ -27,12 +27,12 @@ Campuz360 is seven Next.js vertical MFEs composed by **Shell rewrites** (not Mod
 
 | Path | Purpose |
 | --- | --- |
-| `/nexus` | Dashboard — counts, module access cards |
+| `/nexus` | Dashboard — campus sidebar, module hero, counts, module access cards |
 | `/nexus/login` | Sign in, create account, forgot password |
-| `/nexus/profile` | Display name + phone |
-| `/nexus/directory` | Search users; admins grant roles / suspend |
+| `/nexus/profile` | Display name + phone; **Edit profile** and **Change photo** open those forms |
+| `/nexus/directory` | Table of campus users with search, status filter, and column sort; admins open **Grant role**, and can suspend |
 | `/nexus/admin/roles` | Role → permission matrix (read) |
-| `/nexus/admin/orgs` | Org units + membership assign |
+| `/nexus/admin/orgs` | Org units; **Create unit** and **Assign member** open those forms |
 | `/nexus/admin/audit` | Sensitive action log |
 
 > [!NOTE] basePath
@@ -81,6 +81,10 @@ pnpm --filter @campuz360/nexus dev   # http://localhost:3001/nexus
 ```
 
 Requires `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (see root `.env.example`).
+
+## Toast feedback
+
+Profile save, role grant, suspend, and unsuspend show gooey-toast results. Avatar and org redirects still use safe query codes, rendered as toasts. Login field errors stay inline. Password-reset sent and password-updated also toast.
 
 ## Must not
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient, getUser } from '@campuz360/auth/server';
+import { campusNowIso } from '@campuz360/ui';
 import {
   AVATAR_BUCKET,
   getAvatarPath,
@@ -65,7 +66,7 @@ export async function uploadAvatarAction(formData: FormData): Promise<void> {
     .from('profiles')
     .update({
       avatar_path: avatarPath,
-      updated_at: new Date().toISOString(),
+      updated_at: campusNowIso(),
     })
     .eq('id', user.id)
     .select('id')

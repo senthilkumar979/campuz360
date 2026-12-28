@@ -21,8 +21,8 @@ Campuz360 is a Shell-hosted vertical MFE platform on shared Supabase. **Residenc
 
 | Path | Purpose |
 | --- | --- |
-| `/residence` | Resident view (my room, room-change) + admin building/room/allocation tools |
-| `/residence/maintenance` | Report issues; staff close/update tickets |
+| `/residence` | Housing landing with campus sidebar, module hero, my room, and dated building alerts. Room-change, add building, announce, and room management forms open from their buttons |
+| `/residence/maintenance` | Ticket list with reported or closed dates; **Report issue** opens a drawer with a rich-text description; staff close/update tickets |
 
 ## Data model (`residence_*`)
 
@@ -62,6 +62,10 @@ Campuz360 is a Shell-hosted vertical MFE platform on shared Supabase. **Residenc
 pnpm --filter @campuz360/residence dev   # http://localhost:3005/residence
 # via Shell: http://localhost:3000/residence
 ```
+
+## Toast feedback
+
+Room status, assign, check-in, check-out, room-change, maintenance, and building alerts toast the result. Full or maintenance rooms fail with a safe error toast. Published building alerts use a share toast.
 
 ## Must not
 

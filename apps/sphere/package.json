@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname :: --port 3004",
+    "dev": "next dev --turbopack --hostname :: --port 3004",
     "build": "next build",
     "start": "next start --hostname localhost --port 3004",
     "lint": "next lint",

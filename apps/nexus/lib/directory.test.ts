@@ -5,6 +5,7 @@ import {
   DIRECTORY_PAGE_SIZE,
   buildAdminSearchFilter,
   buildDirectoryHref,
+  buildDirectorySortHref,
   escapeIlikePattern,
   getDirectorySelectColumns,
   getPaginationRange,
@@ -13,55 +14,77 @@ import {
   sanitizeDirectoryRows,
 } from './directory';
 
-describe('directory pagination helpers', () => {
-  it('uses a default page size of 20', () => {
-    expect(DIRECTORY_PAGE_SIZE).toBe(20);
-  });
-
+describe('directory query helpers', () => {
   it('parses valid params and trims query', () => {
-    expect(parseDirectoryParams({ q: '  alice  ', page: '3' })).toEqual({
+    expect(parseDirectoryParams({ q: '  alice  ', status: 'active', sort: 'email', dir: 'desc' })).toEqual({
       query: 'alice',
-      page: 3,
+      status: 'active',
+      sort: 'email',
+      dir: 'desc',
     });
   });
 
   it('handles repeated array query params without throwing', () => {
-    expect(parseDirectoryParams({ q: [' alice ', 'bob'], page: ['2', '9'] })).toEqual({
+    expect(parseDirectoryParams({ q: [' alice ', 'bob'], status: ['suspended', 'all'], sort: ['is_active'], dir: ['desc'] })).toEqual({
       query: 'alice',
-      page: 2,
+      status: 'suspended',
+      sort: 'is_active',
+      dir: 'desc',
     });
-    expect(parseDirectoryParams({ q: [], page: [] })).toEqual({
+    expect(parseDirectoryParams({ q: [], status: [], sort: [], dir: [] })).toEqual({
       query: '',
-      page: 1,
+      status: 'all',
+      sort: 'display_name',
+      dir: 'asc',
     });
   });
 
-  it('clamps invalid, zero, negative, and decimal pages to 1', () => {
-    expect(parseDirectoryParams({ page: '0' }).page).toBe(1);
-    expect(parseDirectoryParams({ page: '-2' }).page).toBe(1);
-    expect(parseDirectoryParams({ page: '1.5' }).page).toBe(1);
-    expect(parseDirectoryParams({ page: 'abc' }).page).toBe(1);
-    expect(parseDirectoryParams({}).page).toBe(1);
+  it('falls back to defaults for unknown sort, direction, and status', () => {
+    expect(parseDirectoryParams({ sort: 'unknown', dir: 'sideways', status: 'pending' })).toEqual({
+      query: '',
+      status: 'all',
+      sort: 'display_name',
+      dir: 'asc',
+    });
+    expect(parseDirectoryParams({ sort: 'email' }, false).sort).toBe('display_name');
   });
 
-  it('computes non-overlapping ranges beyond 20 rows', () => {
-    expect(getPaginationRange(1)).toEqual({ from: 0, to: 19 });
-    expect(getPaginationRange(2)).toEqual({ from: 20, to: 39 });
-    expect(getPaginationRange(3)).toEqual({ from: 40, to: 59 });
+  it('uses a default page size of 10', () => {
+    expect(DIRECTORY_PAGE_SIZE).toBe(10);
+  });
+
+  it('computes non-overlapping ranges beyond 10 rows', () => {
+    expect(getPaginationRange(1)).toEqual({ from: 0, to: 9 });
+    expect(getPaginationRange(2)).toEqual({ from: 10, to: 19 });
+    expect(getPaginationRange(3)).toEqual({ from: 20, to: 29 });
   });
 
   it('computes total pages with a minimum of 1', () => {
     expect(getTotalPages(0)).toBe(1);
-    expect(getTotalPages(20)).toBe(1);
-    expect(getTotalPages(21)).toBe(2);
-    expect(getTotalPages(45)).toBe(3);
+    expect(getTotalPages(10)).toBe(1);
+    expect(getTotalPages(11)).toBe(2);
+    expect(getTotalPages(45)).toBe(5);
   });
 
-  it('builds clean directory hrefs preserving query across pages', () => {
+  it('builds clean directory hrefs preserving search, filter, and sort', () => {
     expect(buildDirectoryHref({})).toBe('/directory');
-    expect(buildDirectoryHref({ q: '   ', page: 1 })).toBe('/directory');
-    expect(buildDirectoryHref({ q: 'alice', page: 1 })).toBe('/directory?q=alice');
-    expect(buildDirectoryHref({ q: 'alice', page: 2 })).toBe('/directory?q=alice&page=2');
+    expect(buildDirectoryHref({ q: '   ' })).toBe('/directory');
+    expect(buildDirectoryHref({ q: 'alice' })).toBe('/directory?q=alice');
+    expect(buildDirectoryHref({ q: 'alice', status: 'active' })).toBe('/directory?q=alice&status=active');
+    expect(buildDirectoryHref({ sort: 'email', dir: 'desc' })).toBe('/directory?sort=email&dir=desc');
+    expect(buildDirectoryHref({ sort: 'display_name', dir: 'desc' })).toBe('/directory?dir=desc');
+  });
+
+  it('toggles sort hrefs for the campus directory table', () => {
+    expect(buildDirectorySortHref({ sort: 'display_name', dir: 'asc', column: 'display_name' })).toBe(
+      '/nexus/directory?dir=desc',
+    );
+    expect(buildDirectorySortHref({ q: 'alice', status: 'active', sort: 'display_name', dir: 'asc', column: 'email' })).toBe(
+      '/nexus/directory?q=alice&status=active&sort=email&dir=asc',
+    );
+    expect(buildDirectorySortHref({ sort: 'display_name', dir: 'asc', column: 'is_active' })).toBe(
+      '/nexus/directory?sort=is_active&dir=desc',
+    );
   });
 });
 

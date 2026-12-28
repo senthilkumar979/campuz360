@@ -38,6 +38,7 @@ pnpm dev
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm db:seed
 ```
 
 ## Where to put work

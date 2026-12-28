@@ -48,6 +48,7 @@ Mentors and students use **their own** Supabase and hosting accounts (for exampl
 - Copy [`.env.example`](./.env.example) → `.env.local`
 - Deploy each app with root directory `apps/<name>` and set Shell rewrite URLs to the remote deployments
 - Apply SQL from `supabase/migrations/` to your Supabase project (`supabase db push` or SQL editor)
+- Load demo data with `pnpm db:seed` after linking your own Supabase project
 
 ## Local setup
 
@@ -73,6 +74,8 @@ supabase db reset
 | `pnpm typecheck` | TypeScript across workspace |
 | `pnpm test` | Unit tests |
 | `pnpm lint` | Lint apps |
+| `pnpm db:seed` | Load `supabase/seed.sql` into the linked hosted project; skip existing demo rows |
+| `pnpm db:seed -- --local` | Load `supabase/seed.sql` into local Docker Supabase; skip existing demo rows |
 
 ## Ownership (public GitHub)
 

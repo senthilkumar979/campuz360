@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import type { Permission } from '@campuz360/contracts';
 import { getSupabaseEnv, hasSupabaseEnv } from './env';
 
@@ -11,7 +12,7 @@ interface CookieToSet {
   options?: Record<string, unknown>;
 }
 
-export async function createClient() {
+export const createClient = cache(async () => {
   const cookieStore = await cookies();
   const { url, anonKey } = getSupabaseEnv();
 
@@ -31,21 +32,21 @@ export async function createClient() {
       },
     },
   });
-}
+});
 
-export async function getUser() {
+export const getUser = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error) return null;
   return data.user;
-}
+});
 
-export async function getUserPermissions(userId: string): Promise<Permission[]> {
+export const getUserPermissions = cache(async (userId: string): Promise<Permission[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('get_user_permissions', { p_user_id: userId });
   if (error || !data) return [];
   return data as Permission[];
-}
+});
 
 export async function userHasPermission(userId: string, permission: Permission) {
   const permissions = await getUserPermissions(userId);

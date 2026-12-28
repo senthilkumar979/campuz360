@@ -1,41 +1,75 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
-import { Badge, Button, Card, EmptyState, Input, ModuleChrome } from '@campuz360/ui';
+import {
+  EmptyState,
+  ListPagination,
+  ListToolbar,
+  ModuleChrome,
+  PageIntro,
+  listRange,
+  listTotalPages,
+  parseListQuery,
+} from '@campuz360/ui';
+import { LeaveTaskCard } from '../../components/LeaveRequestCard';
 import { decideRequestAction } from '../actions';
+import { loadCampusInboxPreview } from '../../lib/inbox-preview';
+import { flowNav } from '../../lib/nav';
 
-export default async function TasksPage() {
+interface TaskRow {
+  id: string;
+  date_from: string;
+  date_to: string;
+  reason: string;
+  current_stage: string;
+  status: string;
+  profiles?: { display_name: string | null } | null;
+}
+
+export default async function TasksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; pageSize?: string }>;
+}) {
   const user = await getUser();
   if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
-  const canApprove = await userHasPermission(user.id, 'flow.leave.approve') || await userHasPermission(user.id, 'flow.admin');
+  const canApprove =
+    (await userHasPermission(user.id, 'flow.leave.approve')) || (await userHasPermission(user.id, 'flow.admin'));
   if (!canApprove) redirect('/');
+  const { page, pageSize } = parseListQuery(await searchParams);
+  const { from, to } = listRange(page, pageSize);
   const supabase = await createClient();
-  const { data: tasks } = await supabase
+  const { data, count } = await supabase
     .from('flow_requests')
-    .select('*, profiles:requester_id(display_name)')
+    .select('*, profiles:requester_id(display_name)', { count: 'exact' })
     .in('status', ['pending', 'advisor_approved'])
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: true })
+    .range(from, to);
+  const tasks = (data ?? []) as TaskRow[];
+  const totalCount = count ?? 0;
+  const totalPages = listTotalPages(totalCount, pageSize);
+  if (totalCount > 0 && page > totalPages) redirect(`/tasks?pageSize=${pageSize}&page=${totalPages}`);
+  const permissions = await getUserPermissions(user.id);
+  const inbox = await loadCampusInboxPreview(user.id);
 
   return (
-    <ModuleChrome title="Flow" emoji="🔄" color="#0095c7" homeHref="/flow" nav={[{ href: '/flow', label: 'My requests' }]}>
-      <h1 className="mb-4 text-3xl font-extrabold">Pending approvals</h1>
-      {!tasks?.length ? <EmptyState title="No pending tasks" /> : (
+    <ModuleChrome title="Flow" moduleId="flow" color="#0095c7" homeHref="/flow" currentPath="/flow/tasks" nav={flowNav(canApprove)} permissions={permissions} {...inbox}>
+      <PageIntro
+        kicker="Flow"
+        title="My tasks"
+        description="Review pending leave, add an optional comment, and approve or reject from one queue."
+      />
+      <ListToolbar action="/flow/tasks" pageSize={pageSize} totalCount={totalCount} noun="tasks" />
+      {!tasks.length ? (
+        <EmptyState title="No pending tasks" description="The approval queue is clear." />
+      ) : (
         <div className="space-y-3">
-          {tasks.map((t: any) => (
-            <Card key={t.id}>
-              <p className="font-bold">{t.profiles?.display_name ?? 'Student'} · {t.date_from} to {t.date_to}</p>
-              <p className="text-sm text-mut">{t.reason}</p>
-              <Badge className="mt-2">{t.current_stage}</Badge>
-              <form action={decideRequestAction} className="mt-3 flex flex-wrap gap-2">
-                <input type="hidden" name="requestId" value={t.id} />
-                <Input name="comment" placeholder="Optional comment" className="max-w-xs" />
-                <Button name="decision" value="approve" type="submit" size="sm">Approve</Button>
-                <Button name="decision" value="reject" type="submit" size="sm" variant="danger">Reject</Button>
-              </form>
-            </Card>
+          {tasks.map((task) => (
+            <LeaveTaskCard key={task.id} task={task} formAction={decideRequestAction} />
           ))}
         </div>
       )}
+      <ListPagination pathname="/flow/tasks" page={page} pageSize={pageSize} totalCount={totalCount} params={{ pageSize }} noun="tasks" />
     </ModuleChrome>
   );
 }

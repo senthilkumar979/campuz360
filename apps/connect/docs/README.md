@@ -22,8 +22,8 @@ Campuz360 is a Shell-composed set of Next.js MFEs on shared Supabase. **Connect*
 
 | Path | Purpose |
 | --- | --- |
-| `/connect` | Announcements; publishers create posts with audience |
-| `/connect/notifications` | Personal inbox |
+| `/connect` | Announcements landing with campus sidebar and module hero; publishers open the create form from **Publish announcement** |
+| `/connect/notifications` | Personal inbox in table or cards view (table by default), with category icons, unread filters, and mark-read or delete actions |
 | `/connect/settings` | Preference toggles (workflow / announcements / events) |
 
 ## Data model (`connect_*`)
@@ -59,6 +59,10 @@ pnpm --filter @campuz360/connect dev   # http://localhost:3003/connect
 ```
 
 Optional later: Resend / SMTP for real email (`RESEND_API_KEY` in `.env.example` comments). MVP can stay in-app inbox only.
+
+## Toast feedback
+
+Publishing an announcement and saving preferences toast the result. Mark read / mark all read toast with Undo when the inbox can restore unread. The inbox remains the durable notification list; do not replay inbox rows as toasts on load.
 
 ## Must not
 

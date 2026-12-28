@@ -8,7 +8,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
-    "handbook:sync": "node scripts/handbook-sync.mjs"
+    "handbook:sync": "node scripts/handbook-sync.mjs",
+    "db:seed": "node scripts/db-seed.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

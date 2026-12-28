@@ -1,4 +1,4 @@
-import { Badge, Button, Card, EmptyState } from '@campuz360/ui';
+import { Badge, Button, Card, ConfirmDelete, DialogFormFooter, EmptyState, FormModal, Select } from '@campuz360/ui';
 import { assignMemberAction, removeMemberAction } from './actions';
 import { formatProfileLabel, type FlatOrgNode, type OrgMemberProfile } from './org-tree';
 
@@ -98,46 +98,48 @@ export function OrgTreeList({ nodes, profiles }: OrgTreeListProps) {
                               ) : null}
                             </div>
                           </div>
-                          <form action={removeMemberAction}>
-                            <input type="hidden" name="membershipId" value={member.id} />
-                            <input type="hidden" name="orgId" value={org.id} />
-                            <Button type="submit" size="sm" variant="danger">
-                              Remove
-                            </Button>
-                          </form>
+                          <ConfirmDelete
+                            action={removeMemberAction}
+                            fields={{ membershipId: member.id, orgId: org.id }}
+                            triggerLabel="Remove"
+                            triggerAriaLabel={`Remove ${member.displayName} from ${org.name}`}
+                            title="Remove member"
+                            description="This takes the person out of the organisational unit."
+                            subject={member.displayName}
+                            subjectMeta={org.name}
+                            consequence={`${member.displayName} loses membership in ${org.name}. Their campus account stays active.`}
+                            confirmLabel="Remove member"
+                          />
                         </li>
                       ))}
                     </ul>
                   )}
 
-                  <form
-                    action={assignMemberAction}
-                    className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3"
-                  >
-                    <input type="hidden" name="orgId" value={org.id} />
-                    <label htmlFor={`assign-${org.id}`} className="sr-only">
-                      Select user to assign to {org.name}
-                    </label>
-                    <select
-                      id={`assign-${org.id}`}
-                      name="userId"
-                      required
-                      defaultValue=""
-                      className="h-9 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:w-64"
-                    >
-                      <option value="" disabled>
-                        {profiles.length ? 'Select a user…' : 'No user profiles found'}
-                      </option>
-                      {profiles.map((profile) => (
-                        <option key={profile.id} value={profile.id}>
-                          {formatProfileLabel(profile, profile.id)}
+                  <FormModal label={`Assign member to ${org.name}`} title={`Assign member to ${org.name}`} className="group mt-3 border-t border-line pt-3">
+                    <form action={assignMemberAction} className="space-y-3">
+                      <input type="hidden" name="orgId" value={org.id} />
+                      <label htmlFor={`assign-${org.id}`} className="sr-only">
+                        Select user to assign to {org.name}
+                      </label>
+                      <Select id={`assign-${org.id}`} name="userId" required defaultValue="">
+                        <option value="" disabled>
+                          {profiles.length ? 'Select a user…' : 'No user profiles found'}
                         </option>
-                      ))}
-                    </select>
-                    <Button type="submit" size="sm" variant="outline" disabled={!profiles.length}>
-                      Assign member
-                    </Button>
-                  </form>
+                        {profiles.map((profile) => (
+                          <option key={profile.id} value={profile.id}>
+                            {formatProfileLabel(profile, profile.id)}
+                          </option>
+                        ))}
+                      </Select>
+                      <DialogFormFooter
+                        primary={
+                          <Button type="submit" disabled={!profiles.length}>
+                            Assign member
+                          </Button>
+                        }
+                      />
+                    </form>
+                  </FormModal>
                 </div>
               </details>
             </Card>

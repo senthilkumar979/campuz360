@@ -1,3 +1,5 @@
+import { formatCampusDateTime } from '@campuz360/ui';
+
 export type AuditTone = 'default' | 'success' | 'warn' | 'accent';
 
 export interface AuditEventRow {
@@ -32,21 +34,13 @@ const ACTION_META: Record<string, { label: string; tone: AuditTone }> = {
   'user.suspend': { label: 'User suspended', tone: 'warn' },
 };
 
-const TIMESTAMP_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'UTC',
-});
-
 /** Map raw action keys to readable labels and badge tones. */
 export function formatAuditAction(action: string): { label: string; tone: AuditTone } {
   return ACTION_META[action] ?? { label: action || 'Unknown action', tone: 'default' };
 }
-/** Format an ISO timestamp consistently in UTC. */
+/** Format an ISO timestamp consistently in IST. */
 export function formatAuditTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return `${TIMESTAMP_FORMATTER.format(date)} UTC`;
+  return formatCampusDateTime(iso, iso);
 }
 /** Collect unique non-empty profile IDs referenced as actor or target. */
 export function collectProfileIds(events: AuditEventRow[]): string[] {

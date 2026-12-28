@@ -1,5 +1,5 @@
 import { shellUrl } from '@campuz360/auth';
-import { Badge, Logo } from '@campuz360/ui';
+import { Badge, CampusFlashToasts, Logo } from '@campuz360/ui';
 import { parseLoginFeedback, type LoginSearchParams } from '../../lib/auth-feedback';
 import { LoginForms } from './login-forms';
 
@@ -12,6 +12,11 @@ export default async function LoginPage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-12">
+      <CampusFlashToasts
+        message={feedback?.status === 'reset_sent' ? feedback.message : null}
+        tone="info"
+        clearHref="/nexus/login?flow=reset"
+      />
       <div className="flex items-center gap-3">
         <Logo />
         <div>

@@ -1,7 +1,16 @@
-export const DIRECTORY_PAGE_SIZE = 20;
+export const DIRECTORY_PAGE_SIZE = 10;
+export const DIRECTORY_PAGE_SIZES = [10, 20, 25] as const;
+export const DIRECTORY_STATUSES = ['all', 'active', 'suspended'] as const;
+export const DIRECTORY_SORTS = ['display_name', 'email', 'is_active'] as const;
+export const DIRECTORY_DEFAULT_SORT = 'display_name';
+export const DIRECTORY_DEFAULT_DIR = 'asc' as const;
 
 export const DIRECTORY_NON_ADMIN_SELECT = 'id, display_name, is_active' as const;
 export const DIRECTORY_ADMIN_SELECT = 'id, display_name, email, is_active' as const;
+
+export type DirectoryStatus = (typeof DIRECTORY_STATUSES)[number];
+export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
+export type DirectorySortDir = 'asc' | 'desc';
 
 export interface DirectoryProfile {
   id: string;
@@ -12,7 +21,9 @@ export interface DirectoryProfile {
 
 export interface DirectoryParams {
   query: string;
-  page: number;
+  status: DirectoryStatus;
+  sort: DirectorySort;
+  dir: DirectorySortDir;
 }
 
 interface RawProfileRow {
@@ -27,14 +38,44 @@ export function firstParam(value?: string | string[]): string {
   return value ?? '';
 }
 
-export function parseDirectoryParams(raw: {
-  q?: string | string[];
-  page?: string | string[];
-}): DirectoryParams {
-  const query = firstParam(raw.q).trim();
-  const pageRaw = firstParam(raw.page).trim();
-  const page = /^\d+$/.test(pageRaw) ? Math.max(1, Number.parseInt(pageRaw, 10)) : 1;
-  return { query, page };
+export function parseDirectoryPageSize(value?: string | string[]) {
+  const parsed = Number.parseInt(firstParam(value), 10);
+  return DIRECTORY_PAGE_SIZES.includes(parsed as (typeof DIRECTORY_PAGE_SIZES)[number])
+    ? parsed
+    : DIRECTORY_PAGE_SIZE;
+}
+
+export function parseDirectoryStatus(value?: string | string[]): DirectoryStatus {
+  const raw = firstParam(value).trim();
+  return DIRECTORY_STATUSES.includes(raw as DirectoryStatus) ? (raw as DirectoryStatus) : 'all';
+}
+
+export function parseDirectorySort(value?: string | string[], isAdmin = true): DirectorySort {
+  const raw = firstParam(value).trim();
+  if (raw === 'email' && !isAdmin) return DIRECTORY_DEFAULT_SORT;
+  return DIRECTORY_SORTS.includes(raw as DirectorySort) ? (raw as DirectorySort) : DIRECTORY_DEFAULT_SORT;
+}
+
+export function parseDirectoryDir(value?: string | string[]): DirectorySortDir {
+  const raw = firstParam(value).trim();
+  return raw === 'asc' || raw === 'desc' ? raw : DIRECTORY_DEFAULT_DIR;
+}
+
+export function parseDirectoryParams(
+  raw: {
+    q?: string | string[];
+    status?: string | string[];
+    sort?: string | string[];
+    dir?: string | string[];
+  },
+  isAdmin = true,
+): DirectoryParams {
+  return {
+    query: firstParam(raw.q).trim(),
+    status: parseDirectoryStatus(raw.status),
+    sort: parseDirectorySort(raw.sort, isAdmin),
+    dir: parseDirectoryDir(raw.dir),
+  };
 }
 
 export function getPaginationRange(page: number, pageSize = DIRECTORY_PAGE_SIZE) {
@@ -48,13 +89,46 @@ export function getTotalPages(totalCount: number, pageSize = DIRECTORY_PAGE_SIZE
   return Math.max(1, Math.ceil(Math.max(0, totalCount) / pageSize));
 }
 
-export function buildDirectoryHref({ q, page }: { q?: string; page?: number }) {
+export function buildDirectoryHref({
+  q,
+  status,
+  sort,
+  dir,
+}: {
+  q?: string;
+  status?: DirectoryStatus;
+  sort?: DirectorySort;
+  dir?: DirectorySortDir;
+}) {
   const params = new URLSearchParams();
   const trimmed = (q ?? '').trim();
   if (trimmed) params.set('q', trimmed);
-  if (page && page > 1) params.set('page', String(Math.floor(page)));
+  if (status && status !== 'all') params.set('status', status);
+  if (sort && sort !== DIRECTORY_DEFAULT_SORT) params.set('sort', sort);
+  if (dir && (dir !== DIRECTORY_DEFAULT_DIR || (sort && sort !== DIRECTORY_DEFAULT_SORT))) {
+    params.set('dir', dir);
+  }
   const qs = params.toString();
   return qs ? `/directory?${qs}` : '/directory';
+}
+
+export function buildDirectorySortHref({
+  q,
+  status,
+  sort,
+  dir,
+  column,
+}: {
+  q?: string;
+  status?: DirectoryStatus;
+  sort: DirectorySort;
+  dir: DirectorySortDir;
+  column: DirectorySort;
+}) {
+  const nextDir: DirectorySortDir =
+    column !== sort ? (column === 'is_active' ? 'desc' : 'asc') : dir === 'asc' ? 'desc' : 'asc';
+  const href = buildDirectoryHref({ q, status, sort: column, dir: nextDir });
+  return href === '/directory' ? '/nexus/directory' : `/nexus${href}`;
 }
 
 export function getDirectorySelectColumns(isAdmin: boolean) {

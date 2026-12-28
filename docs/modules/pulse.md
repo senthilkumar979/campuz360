@@ -59,7 +59,7 @@ Shell global search includes `pulse_events` for users with `pulse.access`.
 > - Manage registrations / attendance on the detail page
 > - Prefer Connect notifications for reminders
 
-`ModuleChrome` accent is `#0369a1`. Auth gate redirects to Nexus via `shellUrl`.
+`ModuleChrome` accent is `#0369a1` and includes the Shell campus sidebar. The events landing uses a module hero above search and registration. **Create event** opens the organizer form. Auth gate redirects to Nexus via `shellUrl`.
 
 ## Local development
 
@@ -67,6 +67,10 @@ Shell global search includes `pulse_events` for users with `pulse.access`.
 pnpm --filter @campuz360/pulse dev   # http://localhost:3006/pulse
 # via Shell: http://localhost:3000/pulse
 ```
+
+## Toast feedback
+
+Creating an event, registering, waitlisting, cancelling, updating location, and marking attendance toast the result. Waitlist uses a warning toast. Event detail can copy the campus event link.
 
 ## Must not
 

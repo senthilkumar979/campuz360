@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     return config;
   },
   basePath: '/sphere',
-  transpilePackages: ['@campuz360/ui', '@campuz360/auth', '@campuz360/contracts'],
+  transpilePackages: ['@campuz360/ui', '@campuz360/auth', '@campuz360/contracts', 'goey-toast', 'motion'],
 };
 
 export default nextConfig;

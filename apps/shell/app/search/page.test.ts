@@ -29,6 +29,7 @@ vi.mock('@campuz360/auth/server', () => ({
 }));
 vi.mock('../../lib/unread-notifications', () => ({
   getUnreadNotificationCount: mocks.getUnreadNotificationCount,
+  getRecentNotifications: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('../../lib/search', async () => {
   const actual = await vi.importActual<typeof import('../../lib/search')>('../../lib/search');

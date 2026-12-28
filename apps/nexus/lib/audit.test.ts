@@ -78,7 +78,7 @@ describe('audit helpers', () => {
 
   it('formats timestamps consistently and handles invalid dates', () => {
     expect(formatAuditTimestamp('2026-11-15T10:30:00.000Z')).toContain('2026');
-    expect(formatAuditTimestamp('2026-11-15T10:30:00.000Z')).toMatch(/UTC$/);
+    expect(formatAuditTimestamp('2026-11-15T10:30:00.000Z')).toMatch(/IST$/);
     expect(formatAuditTimestamp('not-a-date')).toBe('not-a-date');
   });
 

@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { Button, Input, Label } from '@campuz360/ui';
+import { Button, DialogFormFooter, Input, Label } from '@campuz360/ui';
+import { gooeyToast } from 'goey-toast';
 import {
   AVATAR_ERROR_MESSAGES,
   MAX_AVATAR_BYTES,
@@ -50,11 +51,23 @@ async function convertImageToWebp(file: File): Promise<File> {
 }
 
 export function AvatarUploadForm() {
+  const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [clientError, setClientError] = useState<string | null>(null);
   const [isConverting, setIsConverting] = useState(false);
   const [isPending, startTransition] = useTransition();
   const isProcessing = isConverting || isPending;
+
+  const toastAvatarError = (message: string) => {
+    setClientError(message);
+    gooeyToast.error('Could not upload avatar', {
+      description: message,
+      action: {
+        label: 'Retry',
+        onClick: () => formRef.current?.requestSubmit(),
+      },
+    });
+  };
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,24 +75,37 @@ export function AvatarUploadForm() {
 
     const file = fileInputRef.current?.files?.[0];
     if (!file) {
-      setClientError(AVATAR_ERROR_MESSAGES.missing_file);
+      toastAvatarError(AVATAR_ERROR_MESSAGES.missing_file);
       return;
     }
 
     const metadataError = validateAvatarMetadata(file.type, file.size);
     if (metadataError) {
-      setClientError(AVATAR_ERROR_MESSAGES[metadataError]);
+      toastAvatarError(AVATAR_ERROR_MESSAGES[metadataError]);
       return;
     }
+
+    const toastId = gooeyToast('Preparing avatar', {
+      description: 'Converting the photo to WebP.',
+      showProgress: true,
+      duration: Infinity,
+    });
+    gooeyToast.update(toastId, { progress: 0.25 });
 
     setIsConverting(true);
     let webpFile: File;
     try {
       webpFile = await convertImageToWebp(file);
+      gooeyToast.update(toastId, {
+        title: 'Uploading avatar',
+        description: 'Saving the converted photo.',
+        progress: 0.65,
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       const code = isAvatarErrorCode(message) ? message : 'conversion_failed';
-      setClientError(AVATAR_ERROR_MESSAGES[code]);
+      gooeyToast.dismiss(toastId);
+      toastAvatarError(AVATAR_ERROR_MESSAGES[code]);
       return;
     } finally {
       setIsConverting(false);
@@ -92,12 +118,26 @@ export function AvatarUploadForm() {
     }
 
     startTransition(async () => {
-      await uploadAvatarAction(formData);
+      try {
+        await uploadAvatarAction(formData);
+      } catch (err) {
+        if (
+          err &&
+          typeof err === 'object' &&
+          'digest' in err &&
+          typeof (err as { digest?: unknown }).digest === 'string' &&
+          (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+        ) {
+          throw err;
+        }
+        gooeyToast.dismiss(toastId);
+        toastAvatarError(AVATAR_ERROR_MESSAGES.upload_failed);
+      }
     });
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-3">
       <div className="space-y-2">
         <Label htmlFor="avatarFile">Profile avatar</Label>
         <Input
@@ -121,9 +161,13 @@ export function AvatarUploadForm() {
           {clientError}
         </p>
       ) : null}
-      <Button type="submit" disabled={isProcessing}>
-        {isProcessing ? 'Uploading...' : 'Upload avatar'}
-      </Button>
+      <DialogFormFooter
+        primary={
+          <Button type="submit" disabled={isProcessing}>
+            {isProcessing ? 'Uploading...' : 'Upload avatar'}
+          </Button>
+        }
+      />
     </form>
   );
 }

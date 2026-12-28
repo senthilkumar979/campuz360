@@ -3,16 +3,17 @@
 import { revalidatePath } from 'next/cache';
 import { leaveRequestSchema } from '@campuz360/contracts';
 import { createClient, getUser } from '@campuz360/auth/server';
+import { campusFail, campusOk } from '@campuz360/ui';
 
 export async function submitLeaveAction(formData: FormData) {
   const user = await getUser();
-  if (!user) return;
+  if (!user) return campusFail('Sign in required', 'Sign in to submit a leave request.');
   const parsed = leaveRequestSchema.safeParse({
     dateFrom: formData.get('dateFrom'),
     dateTo: formData.get('dateTo'),
     reason: formData.get('reason'),
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return campusFail('Could not submit leave', 'Add the dates and a reason.');
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -27,7 +28,7 @@ export async function submitLeaveAction(formData: FormData) {
     })
     .select('id')
     .single();
-  if (error) return;
+  if (error || !data) return campusFail('Could not submit leave', 'Please try again in a moment.');
 
   await supabase.from('flow_approval_events').insert({
     request_id: data.id,
@@ -36,7 +37,6 @@ export async function submitLeaveAction(formData: FormData) {
     stage: 'advisor',
   });
 
-  // Notify users with approve permission (demo: notify all profiles with flow.leave.approve via RPC create_notification for self ack)
   await supabase.rpc('create_notification', {
     p_user_id: user.id,
     p_title: 'Leave request submitted',
@@ -47,19 +47,21 @@ export async function submitLeaveAction(formData: FormData) {
 
   revalidatePath('/flow');
   revalidatePath('/flow/tasks');
-  return;
+  return campusOk('Leave request submitted', {
+    description: 'Your request is pending advisor approval.',
+  });
 }
 
 export async function decideRequestAction(formData: FormData) {
   const user = await getUser();
-  if (!user) return;
+  if (!user) return campusFail('Sign in required');
   const id = String(formData.get('requestId'));
   const decision = String(formData.get('decision'));
   const comment = String(formData.get('comment') ?? '');
   const supabase = await createClient();
 
   const { data: req } = await supabase.from('flow_requests').select('*').eq('id', id).single();
-  if (!req) return;
+  if (!req) return campusFail('Request not found');
 
   if (decision === 'reject') {
     await supabase.from('flow_requests').update({ status: 'rejected', current_stage: 'done' }).eq('id', id);
@@ -89,5 +91,8 @@ export async function decideRequestAction(formData: FormData) {
   revalidatePath('/flow');
   revalidatePath('/flow/tasks');
   revalidatePath(`/flow/requests/${id}`);
-  return;
+  return campusOk(decision === 'reject' ? 'Leave request rejected' : 'Leave request approved', {
+    description: decision === 'reject' ? 'The requester will see the rejection.' : 'The request moved to the next stage.',
+    tone: decision === 'reject' ? 'warning' : 'success',
+  });
 }

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser } from '@campuz360/auth/server';
-import { Button, Card, Input, Label, ModuleChrome } from '@campuz360/ui';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { Button, CampusCopyButton, CampusFlashToasts, CampusToastForm, DialogFormFooter, FormModal, Input, Label, ModuleChrome, PageIntro } from '@campuz360/ui';
 import {
   AVATAR_BUCKET,
   AVATAR_SIGNED_URL_TTL_SECONDS,
@@ -9,6 +9,8 @@ import {
 } from '../../lib/avatar';
 import { updateProfileAction } from '../actions';
 import { AvatarUploadForm } from './AvatarUploadForm';
+import { loadCampusInboxPreview } from '../../lib/inbox-preview';
+import { nexusNav } from '../../lib/nav';
 
 export default async function ProfilePage({
   searchParams,
@@ -18,6 +20,7 @@ export default async function ProfilePage({
   const user = await getUser();
   if (!user) redirect('/login');
 
+  const permissions = await getUserPermissions(user.id);
   const { avatar, avatarError } = await searchParams;
   const supabase = await createClient();
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
@@ -39,59 +42,89 @@ export default async function ProfilePage({
   const avatarErrorMessage = getAvatarErrorMessage(avatarError);
   const avatarUpdated = avatar === 'updated';
   const initials = getInitials(profile?.display_name, profile?.email ?? user.email);
+  const inbox = await loadCampusInboxPreview(user.id);
 
   return (
-    <ModuleChrome title="Nexus" emoji="🔐" color="#00b3ee" homeHref="/nexus" nav={[{ href: '/nexus', label: 'Dashboard' }]}>
-      <h1 className="mb-4 text-3xl font-extrabold">My profile</h1>
-      <div className="grid max-w-2xl gap-6">
-        <Card accent="#00b3ee">
+    <ModuleChrome title="Nexus" moduleId="nexus" color="#00b3ee" homeHref="/nexus" currentPath="/nexus/profile" nav={nexusNav(permissions)} permissions={permissions} {...inbox}>
+      <CampusFlashToasts
+        message={avatarUpdated ? 'Avatar updated.' : avatarErrorMessage}
+        tone={avatarErrorMessage ? 'error' : 'success'}
+        clearHref="/nexus/profile"
+      />
+      <PageIntro kicker="Nexus" title="My profile" description="Keep your campus identity, photo, and contact details current." />
+      <section className="overflow-hidden rounded-[32px] border border-line bg-white shadow-[0_16px_40px_-28px_rgba(15,23,42,0.55)]">
+        <div className="bg-ink px-6 py-8 text-white">
           <div className="flex flex-wrap items-center gap-5">
             {signedAvatarUrl ? (
               <img
                 src={signedAvatarUrl}
                 alt={profile?.display_name ? `${profile.display_name} avatar` : 'Profile avatar'}
-                width={80}
-                height={80}
-                className="h-20 w-20 rounded-full border border-line object-cover"
+                width={88}
+                height={88}
+                className="h-[88px] w-[88px] rounded-full border border-white/20 object-cover"
               />
             ) : (
               <div
                 aria-label="Avatar initials placeholder"
-                className="flex h-20 w-20 items-center justify-center rounded-full border border-line bg-bg text-xl font-bold text-primary-dark"
+                className="flex h-[88px] w-[88px] items-center justify-center rounded-full border border-white/20 bg-white/10 text-2xl font-bold"
               >
                 {initials}
               </div>
             )}
-            <div className="min-w-0 flex-1 space-y-3">
-              {avatarUpdated ? (
-                <p role="status" className="rounded-xl border border-success/30 bg-success/10 px-3 py-2 text-success">
-                  Avatar updated.
-                </p>
-              ) : null}
-              {avatarErrorMessage ? (
-                <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-danger">
-                  {avatarErrorMessage}
-                </p>
-              ) : null}
-              <AvatarUploadForm />
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">Campus profile</p>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight">{profile?.display_name || 'No display name'}</h2>
+              <p className="mt-1 text-sm text-white/70">{profile?.email ?? user.email}</p>
             </div>
           </div>
-        </Card>
-        <Card>
-          <form action={updateProfileAction} className="max-w-md space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="displayName">Display name</Label>
-              <Input id="displayName" name="displayName" defaultValue={profile?.display_name ?? ''} required />
+        </div>
+        <div className="grid gap-4 p-6 md:grid-cols-3">
+          <div className="rounded-2xl bg-bg p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mut">Display name</p>
+            <p className="mt-2 font-bold">{profile?.display_name || 'Not set'}</p>
+          </div>
+          <div className="rounded-2xl bg-bg p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mut">Phone</p>
+            <p className="mt-2 font-bold">{profile?.phone || 'Not set'}</p>
+          </div>
+          <div className="rounded-2xl bg-bg p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mut">Email</p>
+            <p className="mt-2 font-bold">{profile?.email ?? user.email}</p>
+            <div className="mt-2">
+              <CampusCopyButton
+                value={profile?.email ?? user.email ?? ''}
+                label="Copy email"
+                title="Email ready"
+                description="Copy this campus email to the clipboard."
+              />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone</Label>
-              <Input id="phone" name="phone" defaultValue={profile?.phone ?? ''} />
-            </div>
-            <p className="text-sm text-mut">Email: {profile?.email ?? user.email}</p>
-            <Button type="submit">Save profile</Button>
-          </form>
-        </Card>
-      </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-line px-6 py-4">
+          <FormModal label="Change photo" className="group">
+            <AvatarUploadForm />
+          </FormModal>
+          <FormModal label="Edit profile" className="group">
+            <CampusToastForm
+              action={updateProfileAction}
+              className="space-y-4"
+              loading="Saving profile..."
+              success={{ title: 'Profile saved', description: 'Your campus identity details are updated.' }}
+              error={{ title: 'Could not save profile', description: 'Please try again in a moment.' }}
+            >
+              <div className="space-y-2">
+                <Label htmlFor="displayName">Display name</Label>
+                <Input id="displayName" name="displayName" defaultValue={profile?.display_name ?? ''} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Phone</Label>
+                <Input id="phone" name="phone" defaultValue={profile?.phone ?? ''} />
+              </div>
+              <DialogFormFooter primary={<Button type="submit">Save profile</Button>} />
+            </CampusToastForm>
+          </FormModal>
+        </div>
+      </section>
     </ModuleChrome>
   );
 }

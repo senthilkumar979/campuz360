@@ -8,7 +8,7 @@ import {
   normalizeSearchQuery,
   searchPermittedModules,
 } from '../../lib/search';
-import { getUnreadNotificationCount } from '../../lib/unread-notifications';
+import { getRecentNotifications, getUnreadNotificationCount } from '../../lib/unread-notifications';
 
 export default async function SearchPage({
   searchParams,
@@ -23,10 +23,11 @@ export default async function SearchPage({
   const isActive = await isUserProfileActive(supabase, user.id);
   if (!isActive) redirect(shellUrl(NEXUS_LOGIN_PATH));
 
-  const [{ q }, permissions, unreadCount] = await Promise.all([
+  const [{ q }, permissions, unreadCount, notifications] = await Promise.all([
     searchParams,
     getUserPermissions(user.id),
     getUnreadNotificationCount(supabase, user.id),
+    getRecentNotifications(supabase, user.id),
   ]);
 
   const query = normalizeSearchQuery(q);
@@ -35,8 +36,14 @@ export default async function SearchPage({
   const hasAnySearchAccess = canSearchSphere || canSearchPulse;
 
   return (
-    <ShellLayout email={user.email} permissions={permissions} unreadCount={unreadCount}>
-      <h1 className="mb-4 text-3xl font-extrabold">Search results</h1>
+    <ShellLayout
+      email={user.email}
+      permissions={permissions}
+      unreadCount={unreadCount}
+      notifications={notifications}
+      searchQuery={query}
+    >
+      <h1 className="mb-2 text-3xl font-extrabold tracking-tight">Search results</h1>
       <p className="mb-6 text-mut">Query: {query || '(empty)'}</p>
 
       {!query ? (

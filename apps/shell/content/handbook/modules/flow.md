@@ -57,7 +57,7 @@ Default `user` role includes `flow.access` + `flow.leave.submit`. Approvers need
 > 4. Event written to `flow_approval_events`; status updates
 > 5. (Optional) Connect `create_notification` informs the requester
 
-Pages wrap content in `ModuleChrome` with accent `#0095c7` and a **Home** link back to Shell.
+Pages wrap content in `ModuleChrome` with accent `#0095c7`, Shell campus sidebar, and a **Home** link back to Shell. The landing page adds a module hero above the request list. The leave form opens from **New leave request**.
 
 ## Local development
 
@@ -65,6 +65,10 @@ Pages wrap content in `ModuleChrome` with accent `#0095c7` and a **Home** link b
 pnpm --filter @campuz360/flow dev   # http://localhost:3002/flow
 # via Shell: http://localhost:3000/flow
 ```
+
+## Toast feedback
+
+Submitting leave, approving, and rejecting show a promise toast with success or retry on failure.
 
 ## Must not
 

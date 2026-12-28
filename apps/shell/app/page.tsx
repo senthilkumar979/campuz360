@@ -1,77 +1,37 @@
-import Link from 'next/link';
 import { MODULES } from '@campuz360/contracts';
 import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
-import { Badge, Button, Card, EmptyState } from '@campuz360/ui';
+import { EmptyState } from '@campuz360/ui';
+import { HomeAttention } from '../components/HomeAttention';
+import { HomeCampus } from '../components/HomeCampus';
+import { HomeHero } from '../components/HomeHero';
+import { HomeMetrics } from '../components/HomeMetrics';
+import { HomeMine } from '../components/HomeMine';
 import { ShellLayout } from '../components/ShellLayout';
+import { buildAttentionItems } from '../lib/dashboard-attention';
+import { getLatestAnnouncements } from '../lib/dashboard-connect';
+import { getMyOpenLeave, getMyOpenLeaveCount } from '../lib/dashboard-leave';
+import { buildHomeMetrics } from '../lib/dashboard-metrics';
+import { getDashboardProfile } from '../lib/dashboard-profile';
+import { getMyUpcomingRegistrations, getOrganizedUpcomingEvents, getUpcomingEvents } from '../lib/dashboard-pulse';
+import { getMyHousing, getOpenMaintenanceCount } from '../lib/dashboard-residence';
+import { getMyCommunities } from '../lib/dashboard-sphere';
 import { getPendingApprovalsCount } from '../lib/pending-approvals';
-import { getUnreadNotificationCount } from '../lib/unread-notifications';
-import { shellSignOut } from './actions';
+import { getRecentNotifications, getUnreadNotificationCount } from '../lib/unread-notifications';
 
 export default async function HomePage() {
   const configured = hasSupabaseEnv();
   const user = configured ? await getUser() : null;
   const permissions = user ? await getUserPermissions(user.id) : [];
-  let unread = 0;
-  let pendingApprovals: number | null = null;
-
-  if (user) {
-    const supabase = await createClient();
-    unread = await getUnreadNotificationCount(supabase, user.id);
-    pendingApprovals = await getPendingApprovalsCount(supabase, permissions);
-  }
-
-  const tiles = MODULES.filter((m) => !user || permissions.includes(m.permission));
-
+  const desk = user ? await loadCampusDesk(user.id, user.email, permissions) : null;
   return (
-    <ShellLayout email={user?.email} permissions={user ? permissions : MODULES.map((m) => m.permission)} unreadCount={unread}>
-      <section className="mb-10 overflow-hidden rounded-[28px] bg-ink px-6 py-12 text-white md:px-10">
-        <Badge className="bg-white/15 text-white">A MentorBridge initiative</Badge>
-        <h1 className="mt-4 max-w-2xl text-4xl font-extrabold tracking-tight md:text-5xl">
-          One platform.{' '}
-          <span className="bg-gradient-to-r from-primary-light to-primary bg-clip-text text-transparent">
-            Connected campus experiences.
-          </span>
-        </h1>
-        <p className="mt-4 max-w-xl text-lg text-[#b6d4e2]">
-          Seven independently deployable microfrontends for identity, workflows, communication,
-          community, housing and events.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          {user ? (
-            <form action={shellSignOut}>
-              <Button type="submit" variant="ghost" className="border-white/30 text-white hover:bg-white/10">
-                Sign out
-              </Button>
-            </form>
-          ) : (
-            <Button asChild>
-              <Link href="/nexus/login">Sign in with Nexus</Link>
-            </Button>
-          )}
-          <Button asChild variant="ghost" className="border-white/30 text-white hover:bg-white/10">
-            <a href="#modules">See the modules</a>
-          </Button>
-          <Button asChild variant="ghost" className="border-white/30 text-white hover:bg-white/10">
-            <Link href="/handbook">Open handbook</Link>
-          </Button>
-        </div>
-      </section>
-
-      {user ? (
-        <div className={pendingApprovals !== null ? 'mb-8 grid gap-4 sm:grid-cols-2' : 'mb-8 grid gap-4'}>
-          {pendingApprovals !== null ? (
-            <Card accent="#0095c7">
-              <p className="text-sm text-mut">Pending approvals</p>
-              <b className="text-3xl">{pendingApprovals}</b>
-            </Card>
-          ) : null}
-          <Card accent="#33c2f1">
-            <p className="text-sm text-mut">Unread notifications</p>
-            <b className="text-3xl">{unread}</b>
-          </Card>
-        </div>
-      ) : null}
-
+    <ShellLayout
+      email={user?.email}
+      permissions={user ? permissions : MODULES.map((module) => module.permission)}
+      unreadCount={desk?.unread ?? 0}
+      notifications={desk?.notifications ?? []}
+    >
+      <HomeHero email={user?.email} displayName={desk?.profile.displayName} />
+      {desk ? <SignedInDesk desk={desk} permissions={permissions} /> : null}
       {!configured ? (
         <EmptyState
           className="mb-8"
@@ -79,22 +39,103 @@ export default async function HomePage() {
           description="Copy .env.example to .env.local and set NEXT_PUBLIC_SUPABASE_URL / ANON_KEY (or start Docker + supabase start)."
         />
       ) : null}
-
-      <section id="modules">
-        <h2 className="mb-4 text-2xl font-extrabold tracking-tight">Available modules</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tiles.map((m) => (
-            <Card key={m.id} accent={m.color}>
-              <div className="mb-2 text-2xl">{m.emoji}</div>
-              <h3 className="text-xl font-bold">{m.name}</h3>
-              <p className="mt-2 text-sm text-mut">{m.description}</p>
-              <Button asChild className="mt-4" size="sm">
-                <a href={m.path}>Enter</a>
-              </Button>
-            </Card>
-          ))}
-        </div>
-      </section>
     </ShellLayout>
+  );
+}
+
+async function loadCampusDesk(userId: string, email: string | undefined, permissions: Awaited<ReturnType<typeof getUserPermissions>>) {
+  const supabase = await createClient();
+  const [
+    unread,
+    notifications,
+    pendingApprovals,
+    profile,
+    leave,
+    openLeave,
+    announcements,
+    events,
+    registrations,
+    housing,
+    communities,
+    openMaintenance,
+    organized,
+  ] = await Promise.all([
+    getUnreadNotificationCount(supabase, userId),
+    getRecentNotifications(supabase, userId),
+    getPendingApprovalsCount(supabase, permissions),
+    getDashboardProfile(supabase, userId, email),
+    getMyOpenLeave(supabase, userId, permissions),
+    getMyOpenLeaveCount(supabase, userId, permissions),
+    getLatestAnnouncements(supabase, permissions),
+    getUpcomingEvents(supabase, permissions),
+    getMyUpcomingRegistrations(supabase, userId, permissions),
+    getMyHousing(supabase, userId, permissions),
+    getMyCommunities(supabase, userId, permissions),
+    getOpenMaintenanceCount(supabase, permissions),
+    getOrganizedUpcomingEvents(supabase, userId, permissions),
+  ]);
+  return {
+    unread,
+    notifications,
+    pendingApprovals,
+    profile,
+    leave,
+    openLeave,
+    announcements,
+    events,
+    registrations,
+    housing,
+    communities,
+    openMaintenance,
+    organized,
+  };
+}
+
+function SignedInDesk({
+  desk,
+  permissions,
+}: {
+  desk: NonNullable<Awaited<ReturnType<typeof loadCampusDesk>>>;
+  permissions: Awaited<ReturnType<typeof getUserPermissions>>;
+}) {
+  const metrics = buildHomeMetrics({
+    permissions,
+    unread: desk.unread,
+    pendingApprovals: desk.pendingApprovals,
+    openLeave: desk.openLeave,
+    registrations: desk.registrations.length,
+    openMaintenance: desk.openMaintenance,
+  });
+  const attention = buildAttentionItems({
+    unread: desk.unread,
+    pendingApprovals: desk.pendingApprovals,
+    openMaintenance: desk.openMaintenance,
+    leave: desk.leave,
+    registrations: desk.registrations,
+  });
+
+  return (
+    <>
+      <HomeMetrics metrics={metrics} />
+      <HomeAttention items={attention} />
+      <HomeCampus
+        announcements={desk.announcements}
+        events={desk.events}
+        showAnnouncements={permissions.includes('connect.access')}
+        showEvents={permissions.includes('pulse.access')}
+      />
+      <HomeMine
+        leave={desk.leave}
+        housing={desk.housing}
+        communities={desk.communities}
+        registrations={desk.registrations}
+        organized={desk.organized}
+        showLeave={permissions.includes('flow.access')}
+        showHousing={permissions.includes('residence.access')}
+        showCommunities={permissions.includes('sphere.access')}
+        showRegistrations={permissions.includes('pulse.access')}
+        showOrganized={permissions.includes('pulse.organize') || permissions.includes('pulse.admin')}
+      />
+    </>
   );
 }

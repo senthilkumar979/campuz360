@@ -116,14 +116,14 @@ The database schema lives in `supabase/migrations/`. You must apply these files 
 | 5 | `20261114165643_0005_residence_housing.sql` | buildings, rooms, allocations, maintenance |
 | 6 | `20261114165644_0006_pulse_events.sql` | events and registrations |
 | 7 | `20261115092504_harden_function_grants.sql` | tightens who may call the database functions |
-| optional | `supabase/seed.sql` | three demo organisation units |
+| optional | `supabase/seed.sql` | demo users, roles, and sample rows for every module |
 
 ### Option A · SQL editor (easiest, recommended)
 
 1. In Supabase, open **SQL Editor → New query**.
 2. Open migration file 1 in your editor, copy **all** of it, paste it, and click **Run**. Wait for "Success".
 3. Repeat for files 2 to 7, one at a time, in order.
-4. Optionally run `supabase/seed.sql`.
+4. Optionally load demo data: copy **all** of `supabase/seed.sql` into a new SQL Editor query and click **Run**. You can also use the command in the seed section below.
 5. Check **Table Editor**. You should see tables such as `profiles`, `roles`, `flow_requests`, and `pulse_events`.
 
 ### Option B · Supabase CLI
@@ -132,6 +132,7 @@ The database schema lives in `supabase/migrations/`. You must apply these files 
 npx supabase login
 npx supabase link --project-ref <YOUR_PROJECT_REF>   # the abcdefghijkl part of your URL
 npx supabase db push
+pnpm db:seed
 ```
 
 > [!WARNING]
@@ -144,7 +145,23 @@ npx supabase start      # prints a local API URL and anon key
 npx supabase db reset   # applies all migrations + seed.sql
 ```
 
-Use the printed `API URL` and `anon key` in Step 6. Local emails are visible at `http://127.0.0.1:54324`.
+Use the printed `API URL` and `anon key` in Step 6. Local emails are visible at `http://127.0.0.1:54324`. To reload demo data later without wiping the database, run `pnpm db:seed -- --local`.
+
+---
+
+## Optional · Load demo seed data
+
+After migrations are applied, load the demo campus with one command. Re-running is safe: if a demo row already exists, that entry is skipped and only missing rows are added. Your own accounts stay untouched.
+
+```bash
+# Hosted project (after you linked YOUR project in Step 4, Option B)
+pnpm db:seed
+
+# Local Docker database
+pnpm db:seed -- --local
+```
+
+Demo logins use `demo01@campuz360.test` … `demo22@campuz360.test` and the shared password `Campuz360Demo1!`. Confirm the CLI is pointed at **your** project before you accept the hosted prompt.
 
 ---
 

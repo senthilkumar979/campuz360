@@ -1,50 +1,134 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
-import { Badge, Button, Card, Input, Label, ModuleChrome } from '@campuz360/ui';
+import {
+  Badge,
+  Button,
+  CampusDateStamp,
+  CampusToastForm,
+  EmptyState,
+  DialogFormFooter,
+  FormDrawer,
+  Input,
+  ItemCard,
+  Label,
+  ListPagination,
+  ListToolbar,
+  ModuleChrome,
+  PageIntro,
+  RichTextField,
+  RichTextView,
+  listRange,
+  listTotalPages,
+  parseListQuery,
+} from '@campuz360/ui';
 import { closeTicketAction, reportMaintenanceAction } from '../actions';
+import { loadCampusInboxPreview } from '../../lib/inbox-preview';
+import { RESIDENCE_NAV } from '../../lib/nav';
 
-export default async function MaintenancePage() {
+export default async function MaintenancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; pageSize?: string }>;
+}) {
   const user = await getUser();
   if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
-  const isStaff = await userHasPermission(user.id, 'residence.maintenance') || await userHasPermission(user.id, 'residence.admin');
+  const isStaff =
+    (await userHasPermission(user.id, 'residence.maintenance')) ||
+    (await userHasPermission(user.id, 'residence.admin'));
+  const { page, pageSize } = parseListQuery(await searchParams);
+  const { from, to } = listRange(page, pageSize);
   const supabase = await createClient();
-  const { data: tickets } = await supabase
+  let query = supabase
     .from('residence_maintenance')
-    .select('*')
-    .order('created_at', { ascending: false });
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .range(from, to);
+  if (!isStaff) query = query.eq('resident_id', user.id);
+  const { data: tickets, count } = await query;
+  const totalCount = count ?? 0;
+  const totalPages = listTotalPages(totalCount, pageSize);
+  if (totalCount > 0 && page > totalPages) redirect(`/maintenance?pageSize=${pageSize}&page=${totalPages}`);
+  const permissions = await getUserPermissions(user.id);
+  const inbox = await loadCampusInboxPreview(user.id);
 
   return (
-    <ModuleChrome title="Residence" emoji="🏠" color="#0284c7" homeHref="/residence" nav={[{ href: '/residence', label: 'Housing' }]}>
-      <h1 className="mb-4 text-3xl font-extrabold">Maintenance</h1>
-      <Card className="mb-6">
-        <form action={reportMaintenanceAction} className="space-y-3">
-          <div className="space-y-1"><Label>Title</Label><Input name="title" required /></div>
-          <div className="space-y-1"><Label>Location</Label><Input name="location" required placeholder="Room 101" /></div>
-          <div className="space-y-1"><Label>Description</Label><Input name="description" required /></div>
-          <Button type="submit">Report issue</Button>
-        </form>
-      </Card>
-      <div className="space-y-3">
-        {(tickets ?? []).filter((t) => isStaff || t.resident_id === user.id).map((t) => (
-          <Card key={t.id}>
-            <div className="flex justify-between gap-2">
-              <div>
-                <h2 className="font-bold">{t.title}</h2>
-                <p className="text-sm text-mut">{t.location}</p>
-                <p>{t.description}</p>
+    <ModuleChrome title="Residence" moduleId="residence" color="#0284c7" homeHref="/residence" currentPath="/residence/maintenance" nav={RESIDENCE_NAV} permissions={permissions} {...inbox}>
+      <PageIntro
+        kicker="Residence"
+        title="Maintenance"
+        description="Report a housing issue and follow each ticket until staff close it."
+        actions={
+          <FormDrawer
+            inline
+            label="Report issue"
+            description="Name the issue, say where it is, and describe it with formatted text."
+          >
+            <CampusToastForm
+              action={reportMaintenanceAction}
+              className="space-y-4"
+              loading="Reporting issue..."
+              success={{ title: 'Issue reported', description: 'Housing staff can follow this ticket.' }}
+              error={{ title: 'Could not report issue', description: 'Please try again in a moment.' }}
+            >
+              <div className="space-y-1">
+                <Label htmlFor="maintenance-title">Issue title</Label>
+                <Input id="maintenance-title" name="title" required />
               </div>
-              <Badge>{t.status}</Badge>
-            </div>
-            {isStaff && t.status !== 'closed' ? (
-              <form action={closeTicketAction} className="mt-3">
-                <input type="hidden" name="id" value={t.id} />
-                <Button size="sm">Close ticket</Button>
-              </form>
-            ) : null}
-          </Card>
-        ))}
-      </div>
+              <div className="space-y-1">
+                <Label htmlFor="maintenance-location">Issue location</Label>
+                <Input id="maintenance-location" name="location" required placeholder="Room 101" />
+              </div>
+              <RichTextField
+                name="description"
+                label="Issue description"
+                required
+                maxLength={2000}
+                placeholder="Describe what is wrong"
+              />
+              <DialogFormFooter primary={<Button type="submit">Report issue</Button>} />
+            </CampusToastForm>
+          </FormDrawer>
+        }
+      />
+      <ListToolbar action="/residence/maintenance" pageSize={pageSize} totalCount={totalCount} noun="tickets" />
+      {!tickets?.length ? (
+        <EmptyState title="No maintenance tickets" description="New reports will appear here." />
+      ) : (
+        <div className="space-y-3">
+          {tickets.map((ticket) => (
+            <ItemCard
+              key={ticket.id}
+              accent="#0284c7"
+              eyebrow={ticket.location}
+              title={ticket.title}
+              meta={<RichTextView value={ticket.description} />}
+              aside={
+                <CampusDateStamp
+                  value={ticket.status === 'closed' && ticket.closed_at ? ticket.closed_at : ticket.created_at}
+                  variant="compact"
+                  label={ticket.status === 'closed' && ticket.closed_at ? 'Closed' : 'Reported'}
+                />
+              }
+              badge={<Badge tone={ticket.status === 'closed' ? 'success' : 'warn'}>{ticket.status}</Badge>}
+              actions={
+                isStaff && ticket.status !== 'closed' ? (
+                  <CampusToastForm
+                    action={closeTicketAction}
+                    loading="Closing ticket..."
+                    success={{ title: 'Ticket closed' }}
+                    error={{ title: 'Could not close ticket', description: 'Please try again in a moment.' }}
+                  >
+                    <input type="hidden" name="id" value={ticket.id} />
+                    <Button type="submit" size="sm" aria-label={`Close ticket ${ticket.title}`}>Close ticket</Button>
+                  </CampusToastForm>
+                ) : null
+              }
+            />
+          ))}
+        </div>
+      )}
+      <ListPagination pathname="/residence/maintenance" page={page} pageSize={pageSize} totalCount={totalCount} params={{ pageSize }} noun="tickets" />
     </ModuleChrome>
   );
 }

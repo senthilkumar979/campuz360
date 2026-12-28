@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     '@campuz360/auth',
     '@campuz360/contracts',
     '@localix-ai/flowdown',
+    'goey-toast',
+    'motion',
   ],
   outputFileTracingIncludes: {
     '/handbook': ['../../docs/**/*', './content/handbook/**/*', '../**/docs/**/*'],
