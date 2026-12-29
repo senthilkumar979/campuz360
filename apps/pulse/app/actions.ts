@@ -1,35 +1,32 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { eventCreateSchema } from '@campuz360/contracts';
-import { createClient, getUser } from '@campuz360/auth/server';
-import { campusDateTimeLocalToZoneIso, campusFail, campusOk, sanitizeRichText } from '@campuz360/ui';
+import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
+import { campusFail, campusOk } from '@campuz360/ui';
+import { parsePulseEventInput } from '../lib/event-validation';
 
 export async function createEventAction(formData: FormData) {
   const user = await getUser();
   if (!user) return campusFail('Sign in required');
-  const parsed = eventCreateSchema.safeParse({
-    title: formData.get('title'),
-    description: sanitizeRichText(String(formData.get('description') ?? '')),
-    location: formData.get('location'),
-    startsAt: formData.get('startsAt'),
-    endsAt: formData.get('endsAt'),
-    capacity: Number(formData.get('capacity')),
-  });
-  if (!parsed.success) return campusFail('Could not create event', 'Check the title, schedule, and capacity.');
-  const startsAt = campusDateTimeLocalToZoneIso(parsed.data.startsAt);
-  const endsAt = campusDateTimeLocalToZoneIso(parsed.data.endsAt);
-  if (!startsAt || !endsAt) return campusFail('Could not create event', 'Use valid start and end times.');
+  const canOrganize = await userHasPermission(user.id, 'pulse.organize');
+  if (!canOrganize) {
+    return campusFail('Permission denied', 'You need pulse.organize permission to create events.');
+  }
+  const parsed = parsePulseEventInput(formData);
+  if (!parsed.ok) return campusFail('Could not create event', parsed.message);
   const supabase = await createClient();
   const { error } = await supabase.from('pulse_events').insert({
     organizer_id: user.id,
     title: parsed.data.title,
     description: parsed.data.description,
     location: parsed.data.location,
-    starts_at: startsAt,
-    ends_at: endsAt,
+    starts_at: parsed.data.startsAt,
+    ends_at: parsed.data.endsAt,
     capacity: parsed.data.capacity,
   });
+  if (error?.code === '42501') {
+    return campusFail('Permission denied', 'You need pulse.organize permission to create events.');
+  }
   if (error) return campusFail('Could not create event', 'Please try again in a moment.');
   revalidatePath('/pulse');
   return campusOk('Event created', { description: parsed.data.title });
@@ -44,12 +41,25 @@ export async function registerAction(formData: FormData) {
   if (!event) return campusFail('Event not found');
   const count = event.pulse_registrations?.[0]?.count ?? 0;
   const status = count >= (event.capacity ?? 0) ? 'waitlisted' : 'registered';
-  const { error } = await supabase.from('pulse_registrations').upsert({
-    event_id: eventId,
-    user_id: user.id,
-    status,
-  });
+  const { data: registration, error } = await supabase
+    .from('pulse_registrations')
+    .upsert(
+      {
+        event_id: eventId,
+        user_id: user.id,
+        status,
+      },
+      { onConflict: 'event_id,user_id', ignoreDuplicates: true },
+    )
+    .select('id')
+    .maybeSingle();
+  if (error?.code === '23505') {
+    return campusFail('Already registered', 'You are already registered for this event.');
+  }
   if (error) return campusFail('Could not register', 'Please try again in a moment.');
+  if (!registration) {
+    return campusFail('Already registered', 'You are already registered for this event.');
+  }
   await supabase.rpc('create_notification', {
     p_user_id: user.id,
     p_title: status === 'registered' ? 'You are registered' : 'Waitlisted',
