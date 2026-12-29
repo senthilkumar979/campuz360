@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Button,
   CampusDateStamp,
@@ -33,7 +34,8 @@ export default async function CommunityPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ page?: string; pageSize?: string }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const { id } = await params;
   const { page, pageSize } = parseListQuery(await searchParams);
   const { from, to } = listRange(page, pageSize);
@@ -93,7 +95,14 @@ export default async function CommunityPage({
                 <Input id="post-title" name="title" required />
               </div>
               <RichTextField name="body" label="Post content" required maxLength={5000} placeholder="Share an update" />
-              <DialogFormFooter primary={<Button type="submit">Publish post</Button>} />
+              <DialogFormFooter
+                className="flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between"
+                primary={
+                  <Button type="submit" className="w-full sm:w-auto">
+                    Publish post
+                  </Button>
+                }
+              />
             </CampusToastForm>
           </FormDrawer>
         }

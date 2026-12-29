@@ -58,7 +58,6 @@ export const MarkReadButton = ({
 
 export const MarkAllReadButton = () => (
   <form
-    className="mb-5"
     onSubmit={(event) => {
       event.preventDefault();
       void (async () => {

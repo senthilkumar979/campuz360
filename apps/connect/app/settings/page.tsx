@@ -1,11 +1,14 @@
-import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
+import { redirect } from 'next/navigation';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import { Button, CampusToastForm, Card, DialogFormFooter, FormModal, ModuleChrome } from '@campuz360/ui';
 import { savePrefsAction } from '../actions';
 import { loadCampusInboxPreview } from '../../lib/inbox-preview';
 import { CONNECT_NAV } from '../../lib/nav';
 
 export default async function SettingsPage() {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const supabase = await createClient();
   const { data: prefs } = await supabase.from('connect_preferences').select('*').eq('user_id', user.id).maybeSingle();
 
@@ -22,7 +25,7 @@ export default async function SettingsPage() {
 
   return (
     <ModuleChrome title="Connect" moduleId="connect" color="#33c2f1" homeHref="/connect" currentPath="/connect/settings" nav={CONNECT_NAV} permissions={permissions} {...inbox}>
-      <h1 className="mb-4 text-3xl font-extrabold">Notification preferences</h1>
+      <h1 className="mb-4 text-2xl font-extrabold sm:text-3xl">Notification preferences</h1>
       <Card className="mb-4">
         <ul className="space-y-2">
           {fields.map(([name, label, checked]) => (
@@ -42,7 +45,7 @@ export default async function SettingsPage() {
           error={{ title: 'Could not save preferences', description: 'Please try again in a moment.' }}
         >
           {fields.map(([name, label, checked]) => (
-            <label key={name} className="flex items-center gap-3 text-sm font-semibold">
+            <label key={name} className="flex min-h-10 items-center gap-3 py-1 text-sm font-semibold">
               <input type="checkbox" name={name} defaultChecked={Boolean(checked)} />
               {label}
             </label>

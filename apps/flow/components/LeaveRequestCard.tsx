@@ -4,11 +4,13 @@ import { Badge, Button, ItemCard, formatCampusDate, formatCampusDateTime, type C
 import { LeaveTaskActions } from './LeaveTaskActions';
 import { MiniWorkflowDots } from './MiniWorkflowDots';
 import { buildPipelineSteps, leaveDayCount, statusLabel, statusTone } from '../lib/workflow';
+import { leaveTypeLabel } from '../lib/leave-types';
 
 const FLOW_ACCENT = '#0095c7';
 
 export interface LeaveRequestCardData {
   id: string;
+  type?: string;
   date_from: string;
   date_to: string;
   reason: string;
@@ -23,6 +25,7 @@ interface LeaveRequestCardProps {
   pipelineEvents?: { action: string; stage: string }[];
   actions?: ReactNode | null;
   className?: string;
+  showReason?: boolean;
 }
 
 export const LeaveRequestCard = ({
@@ -31,6 +34,7 @@ export const LeaveRequestCard = ({
   pipelineEvents = [],
   actions,
   className,
+  showReason = false,
 }: LeaveRequestCardProps) => {
   const footerActions =
     actions === null
@@ -54,11 +58,16 @@ export const LeaveRequestCard = ({
       className={className}
       accent={FLOW_ACCENT}
       eyebrow={eyebrow}
-      title={<DateRangeStrip from={request.date_from} to={request.date_to} days={days} />}
+      title={
+        <Link href={`/requests/${request.id}`} className="hover:text-primary-dark hover:underline">
+          {leaveTypeLabel(request.type)}
+        </Link>
+      }
       badge={<Badge tone={statusTone(request.status)}>{statusLabel(request.status)}</Badge>}
       actions={footerActions}
     >
-      <p className="font-medium text-ink">{request.reason}</p>
+      <DateRangeStrip from={request.date_from} to={request.date_to} days={days} />
+      {showReason ? <p className="mt-3 font-medium text-ink">{request.reason}</p> : null}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-3">
         <MiniWorkflowDots steps={pipeline} />
         {request.created_at ? (
@@ -82,7 +91,11 @@ export const LeaveTaskCard = ({ task, formAction }: LeaveTaskCardProps) => {
     <ItemCard
       accent={FLOW_ACCENT}
       eyebrow="Approval task"
-      title={<DateRangeStrip from={task.date_from} to={task.date_to} days={days} />}
+      title={
+        <Link href={`/requests/${task.id}`} className="hover:text-primary-dark hover:underline">
+          {leaveTypeLabel(task.type)}
+        </Link>
+      }
       badge={
         <>
           <Badge>{requester}</Badge>
@@ -90,7 +103,7 @@ export const LeaveTaskCard = ({ task, formAction }: LeaveTaskCardProps) => {
         </>
       }
     >
-      <p className="font-medium text-ink">{task.reason}</p>
+      <DateRangeStrip from={task.date_from} to={task.date_to} days={days} />
       <LeaveTaskActions requestId={task.id} requester={requester} formAction={formAction} />
     </ItemCard>
   );

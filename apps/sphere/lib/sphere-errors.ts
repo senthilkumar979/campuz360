@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { campusFail, type CampusActionFail } from '@campuz360/ui';
+
+export type SphereErrorContext = 'community' | 'membership' | 'join' | 'post';
+
+export type SphereDbError = { code?: string | null; message?: string | null } | null | undefined;
+
+const uuidSchema = z.string().uuid();
+
+const ERROR_TITLES: Record<SphereErrorContext, string> = {
+  community: 'Could not create community',
+  membership: 'Could not finish community setup',
+  join: 'Could not join community',
+  post: 'Could not publish post',
+};
+
+export function parseCommunityId(raw: FormDataEntryValue | null): string | null {
+  if (typeof raw !== 'string') return null;
+  const parsed = uuidSchema.safeParse(raw.trim());
+  return parsed.success ? parsed.data : null;
+}
+
+export function formatCommunityValidationError(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return 'Check the community details and try again.';
+  const field = issue.path[0];
+
+  if (field === 'name') {
+    if (issue.code === 'too_small') return 'Community name must be at least 3 characters.';
+    if (issue.code === 'too_big') return 'Community name must be 80 characters or fewer.';
+    return 'Enter a valid community name (3 to 80 characters).';
+  }
+
+  if (field === 'description') {
+    if (issue.code === 'too_big') return 'Community description must be 500 characters or fewer.';
+    return 'Enter a valid community description.';
+  }
+
+  return issue.message || 'Check the community details and try again.';
+}
+
+export function existingMembershipMessage(status: string): string {
+  if (status === 'active') return 'You are already a member of this community.';
+  if (status === 'pending') return 'Your join request is already pending moderator approval.';
+  if (status === 'rejected') return 'Your previous join request was declined.';
+  return 'You already have a membership record for this community.';
+}
+
+const MISSING_PRIVILEGE_RE = /permission denied for (table|relation|schema|sequence)/i;
+
+function isMissingDbPrivilege(error: SphereDbError): boolean {
+  return Boolean(error?.message && MISSING_PRIVILEGE_RE.test(error.message));
+}
+
+export function mapSphereDbError(
+  context: SphereErrorContext,
+  error: SphereDbError,
+): CampusActionFail {
+  const title = ERROR_TITLES[context];
+  const code = error?.code ?? '';
+
+  if (code === '23505') {
+    if (context === 'community') return campusFail(title, 'A community with this name already exists.');
+    if (context === 'join' || context === 'membership') {
+      return campusFail(title, 'You already have a membership record for this community.');
+    }
+    return campusFail(title, 'This post conflicts with an existing record.');
+  }
+
+  if (code === '42501') {
+    if (isMissingDbPrivilege(error)) {
+      return campusFail(
+        title,
+        'Database access is not configured for this action. Please contact an administrator.',
+      );
+    }
+    if (context === 'community') return campusFail(title, 'You do not have permission to create communities.');
+    if (context === 'membership') {
+      return campusFail(title, 'Community was created, but adding you as moderator was blocked.');
+    }
+    if (context === 'join') return campusFail(title, 'You do not have permission to join this community.');
+    return campusFail(title, 'Join this community before posting.');
+  }
+
+  if (code === '23503') {
+    if (context === 'community') {
+      return campusFail(title, 'Your profile could not be found. Please sign in again.');
+    }
+    return campusFail(title, 'That community could not be found.');
+  }
+
+  if (code === '22P02') {
+    return campusFail(title, 'Invalid community identifier.');
+  }
+
+  return campusFail(title, 'Please try again in a moment.');
+}

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Button,
   ListPagination,
@@ -38,7 +39,8 @@ export default async function InboxPage({
     view?: string;
   }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const params = await searchParams;
   const { page, pageSize } = parseListQuery(params);
   const view = parseListView(params.view);
@@ -99,7 +101,9 @@ export default async function InboxPage({
         }
       />
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <NotificationFilters pageSize={pageSize} status={status} category={category} view={view} />
+        <div className="min-w-0 max-w-full flex-1">
+          <NotificationFilters pageSize={pageSize} status={status} category={category} view={view} />
+        </div>
         {unreadCount ? <MarkAllReadButton /> : null}
       </div>
       <ListViewBar pathname="/connect/notifications" view={view} params={listParams} label="Notifications view" />
@@ -115,7 +119,7 @@ export default async function InboxPage({
         }}
       />
       {!notifications.length ? (
-        <div className="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center">
+        <div className="rounded-2xl border border-dashed border-line bg-card px-6 py-10 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary-dark">
             <InboxIcon />
           </span>

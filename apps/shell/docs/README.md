@@ -90,6 +90,9 @@ Shell proxies module prefixes to remote origins (local ports by default):
 
 Canonical platform docs live in repo [`docs/`](/handbook). Module self-docs live in each `apps/<mfe>/docs/`.
 
+> [!NOTE] Lightweight layout & notification bell
+> `/handbook` intentionally retains its lightweight layout (`app/handbook/layout.tsx`) without `ShellLayout` or the unread-notification query so static documentation stays fast and decoupled from session state. The notification bell appears on Home (`/`) and Search (`/search`) only.
+
 ```bash
 pnpm handbook:sync   # copies platform + module docs into Shell content/
 ```

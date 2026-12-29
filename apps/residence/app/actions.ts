@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { maintenanceRequestSchema } from '@campuz360/contracts';
-import { createClient, getActiveUser } from '@campuz360/auth/server';
+import { createClient, getUser } from '@campuz360/auth/server';
 import { campusDateKey, campusFail, campusNowIso, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
 
 export async function createBuildingAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const name = String(formData.get('name') ?? '').trim();
   if (!name) return campusFail('Could not add building', 'Enter a building name.');
@@ -27,7 +27,7 @@ export async function createBuildingAction(formData: FormData) {
 }
 
 export async function setRoomStatusAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const status = String(formData.get('status'));
   const supabase = await createClient();
@@ -41,7 +41,7 @@ export async function setRoomStatusAction(formData: FormData) {
 }
 
 export async function allocateAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const roomId = String(formData.get('roomId'));
@@ -63,7 +63,7 @@ export async function allocateAction(formData: FormData) {
 }
 
 export async function checkInAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { error } = await supabase
@@ -76,7 +76,7 @@ export async function checkInAction(formData: FormData) {
 }
 
 export async function checkOutAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const allocationId = String(formData.get('allocationId'));
@@ -92,7 +92,7 @@ export async function checkOutAction(formData: FormData) {
 }
 
 export async function reportMaintenanceAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const description = sanitizeRichText(String(formData.get('description') ?? ''));
   if (richTextToPlain(description).length < 3) return campusFail('Could not report issue', 'Describe the issue in a bit more detail.');
@@ -110,7 +110,7 @@ export async function reportMaintenanceAction(formData: FormData) {
 }
 
 export async function closeTicketAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { error } = await supabase
@@ -123,7 +123,7 @@ export async function closeTicketAction(formData: FormData) {
 }
 
 export async function roomChangeAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const reason = String(formData.get('reason') ?? '').trim();
   if (!reason) return campusFail('Could not submit request', 'Add a reason for the room change.');
@@ -138,7 +138,7 @@ export async function roomChangeAction(formData: FormData) {
 }
 
 export async function buildingAnnouncementAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const title = String(formData.get('title') ?? '').trim();
   const content = String(formData.get('content') ?? '').trim();

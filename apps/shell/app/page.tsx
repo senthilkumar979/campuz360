@@ -1,13 +1,5 @@
-import { redirect } from 'next/navigation';
 import { MODULES } from '@campuz360/contracts';
-import { NEXUS_SUSPENDED_PATH, shellUrl } from '@campuz360/auth';
-import {
-  createClient,
-  getUser,
-  getUserPermissions,
-  hasSupabaseEnv,
-  isUserActive,
-} from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
 import { EmptyState } from '@campuz360/ui';
 import { HomeAttention } from '../components/HomeAttention';
 import { HomeCampus } from '../components/HomeCampus';
@@ -29,9 +21,6 @@ import { getRecentNotifications, getUnreadNotificationCount } from '../lib/unrea
 export default async function HomePage() {
   const configured = hasSupabaseEnv();
   const user = configured ? await getUser() : null;
-  if (user && !(await isUserActive(user.id))) {
-    redirect(shellUrl(NEXUS_SUSPENDED_PATH));
-  }
   const permissions = user ? await getUserPermissions(user.id) : [];
   const desk = user ? await loadCampusDesk(user.id, user.email, permissions) : null;
   return (

@@ -1,4 +1,6 @@
-import { createClient, getUserPermissions, requireActiveUser, userHasPermission } from '@campuz360/auth/server';
+import { redirect } from 'next/navigation';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
+import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Badge,
   Button,
@@ -17,7 +19,8 @@ import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
 import { PULSE_NAV } from '../../../lib/nav';
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const { id } = await params;
   const canOrganize = await userHasPermission(user.id, 'pulse.organize') || await userHasPermission(user.id, 'pulse.admin');
   const supabase = await createClient();

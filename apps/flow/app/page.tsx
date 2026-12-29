@@ -1,16 +1,9 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
+import { createClient, getUserPermissions } from '@campuz360/auth/server';
 import {
-  Badge,
   Button,
-  DataTable,
+  CampusFlashToasts,
   EmptyState,
-  CampusToastForm,
-  DialogFormFooter,
-  FormModal,
-  Input,
-  Label,
   ListPagination,
   ListToolbar,
   LandingHero,
@@ -19,42 +12,41 @@ import {
   buildQueryHref,
   listRange,
   listTotalPages,
-  nextSortDir,
   parseListQuery,
   parseListView,
   parseSortColumn,
   parseSortDir,
 } from '@campuz360/ui';
-import { submitLeaveAction } from './actions';
+import { LeaveRequestModal } from '../components/LeaveRequestModal';
 import { LeaveRequestCard } from '../components/LeaveRequestCard';
-import { LeaveWindowCell } from '../components/LeaveWindowCell';
-import { MiniWorkflowDots } from '../components/MiniWorkflowDots';
+import { FLOW_SORTS, FlowRequestsTable } from '../components/FlowRequestsTable';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { flowNav } from '../lib/nav';
-import { buildPipelineSteps, statusLabel, statusTone } from '../lib/workflow';
-
-const FLOW_SORTS = ['date_from', 'date_to', 'reason', 'status', 'created_at'] as const;
+import { requireFlowActiveUser } from '../lib/flow-actions/active-user';
 
 const STATUS_FILTERS = ['', 'pending', 'completed', 'rejected'] as const;
-
-const FlowIcon = () => (
-  <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-    <path d="M4 6h4v3H4zM12 4h4v4h-4zM12 12h4v4h-4zM4 13h4v3H4z" strokeLinejoin="round" />
-    <path d="M8 7.5h2M10 8v4M10 12h2" strokeLinecap="round" />
-  </svg>
-);
 
 export default async function FlowHome({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string; pageSize?: string; view?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    page?: string;
+    pageSize?: string;
+    view?: string;
+    sort?: string;
+    dir?: string;
+    leaveError?: string;
+    leaveSuccess?: string;
+  }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await requireFlowActiveUser();
   const params = await searchParams;
   const status = params.status;
   const { page, pageSize } = parseListQuery(params);
   const view = parseListView(params.view);
-  const sort = parseSortColumn(params.sort, FLOW_SORTS, 'created_at');
+  const parsedSort = parseSortColumn(params.sort, FLOW_SORTS, 'created_at');
+  const sort = FLOW_SORTS.find((column) => column === parsedSort) ?? 'created_at';
   const dir = parseSortDir(params.dir, 'desc');
   const { from, to } = listRange(page, pageSize);
   const supabase = await createClient();
@@ -78,16 +70,12 @@ export default async function FlowHome({
   if (totalCount > 0 && page > totalPages) {
     redirect(buildQueryHref('/flow', { ...listParams, page: totalPages }));
   }
-  const sortHref = (column: (typeof FLOW_SORTS)[number], fallback: 'asc' | 'desc') =>
-    buildQueryHref('/flow', {
-      ...listParams,
-      sort: column,
-      dir: nextSortDir(column, sort, dir, fallback),
-      page: 1,
-    });
-
   return (
     <ModuleChrome title="Flow" moduleId="flow" color="#0095c7" homeHref="/flow" currentPath="/flow" nav={flowNav(canApprove)} permissions={permissions} {...inbox}>
+      <CampusFlashToasts
+        message={params.leaveSuccess === '1' ? 'Leave request submitted.' : null}
+        clearHref="/flow"
+      />
       <LandingHero
         kicker="Flow"
         title="Leave requests"
@@ -116,31 +104,7 @@ export default async function FlowHome({
             <a href={buildQueryHref('/flow', { ...listParams, status: value || undefined, page: 1 })}>{value || 'all'}</a>
           </Button>
         ))}
-        actions={
-          <FormModal inline label="New leave request" title="Submit leave request">
-            <CampusToastForm
-              action={submitLeaveAction}
-              className="grid gap-3 md:grid-cols-2"
-              loading="Submitting leave..."
-              success={{ title: 'Leave request submitted', description: 'Your request is pending advisor approval.' }}
-              error={{ title: 'Could not submit leave', description: 'Please try again in a moment.' }}
-            >
-              <div className="space-y-1">
-                <Label htmlFor="leave-from">Leave start date</Label>
-                <Input id="leave-from" name="dateFrom" type="date" required />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="leave-to">Leave end date</Label>
-                <Input id="leave-to" name="dateTo" type="date" required />
-              </div>
-              <div className="space-y-1 md:col-span-2">
-                <Label htmlFor="leave-reason">Leave reason</Label>
-                <Input id="leave-reason" name="reason" required placeholder="Reason is required" />
-              </div>
-              <DialogFormFooter className="md:col-span-2" primary={<Button type="submit">Submit</Button>} />
-            </CampusToastForm>
-          </FormModal>
-        }
+        actions={<LeaveRequestModal errorCode={params.leaveError} success={params.leaveSuccess === '1'} />}
       />
       <ListToolbar action="/flow" pageSize={pageSize} totalCount={totalCount} noun="requests" hidden={{ status, view, sort, dir }} />
       {!requests?.length ? (
@@ -152,51 +116,11 @@ export default async function FlowHome({
           ))}
         </div>
       ) : (
-        <DataTable
-          caption="Leave requests"
-          columns={[
-            { id: 'leave', header: 'Leave window', sortable: true, sortHref: sortHref('date_from', 'asc'), sortDirection: sort === 'date_from' ? dir : false },
-            { id: 'reason', header: 'Reason', sortable: true, sortHref: sortHref('reason', 'asc'), sortDirection: sort === 'reason' ? dir : false },
-            { id: 'flow', header: 'Approval flow' },
-            { id: 'status', header: 'Status', sortable: true, sortHref: sortHref('status', 'asc'), sortDirection: sort === 'status' ? dir : false },
-            { id: 'actions', header: 'Timeline' },
-          ]}
-          rows={requests.map((request) => {
-            const pipeline = buildPipelineSteps(request, []);
-            return {
-              id: request.id,
-              cells: {
-                leave: (
-                  <LeaveWindowCell
-                    id={request.id}
-                    dateFrom={request.date_from}
-                    dateTo={request.date_to}
-                    createdAt={request.created_at}
-                  />
-                ),
-                reason: (
-                  <Link href={`/requests/${request.id}`} className="font-medium text-primary-dark hover:underline">
-                    {request.reason}
-                  </Link>
-                ),
-                flow: <MiniWorkflowDots steps={pipeline} />,
-                status: <Badge tone={statusTone(request.status)}>{statusLabel(request.status)}</Badge>,
-                actions: (
-                  <Button asChild size="sm" variant="outline" className="gap-1.5">
-                    <Link href={`/requests/${request.id}`}>
-                      <FlowIcon />
-                      View flow
-                    </Link>
-                  </Button>
-                ),
-              },
-              sortValues: {
-                leave: request.date_from,
-                reason: request.reason,
-                status: request.status,
-              },
-            };
-          })}
+        <FlowRequestsTable
+          requests={requests}
+          params={{ status, pageSize, view }}
+          sort={sort}
+          dir={dir}
         />
       )}
       <ListPagination pathname="/flow" page={page} pageSize={pageSize} totalCount={totalCount} params={listParams} noun="requests" />

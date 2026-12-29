@@ -66,6 +66,11 @@ pnpm --filter @campuz360/flow dev   # http://localhost:3002/flow
 # via Shell: http://localhost:3000/flow
 ```
 
+Leave submission requires the signed-in account to have `flow.leave.submit` in the
+database as well as in the Flow permission check. The default `user` role includes
+this permission. Apply the Flow RLS and table-grant migrations in
+`supabase/migrations/` to the Supabase project configured in `apps/flow/.env.local`.
+
 ## Toast feedback
 
 Submitting leave, approving, and rejecting show a promise toast with success or retry on failure.

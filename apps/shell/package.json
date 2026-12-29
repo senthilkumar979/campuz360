@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "next dev --turbopack --hostname :: --port 3000",
     "build": "next build",
-    "start": "next start --hostname localhost --port 3000",
+    "start": "next start --hostname :: --port 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"

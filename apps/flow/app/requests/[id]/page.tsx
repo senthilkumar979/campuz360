@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { createClient, getUserPermissions, requireActiveUser, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { Button, Card, ModuleChrome, PageIntro, formatCampusDateTime } from '@campuz360/ui';
 import { LeaveRequestCard } from '../../../components/LeaveRequestCard';
 import { ApprovalTimeline } from '../../../components/ApprovalTimeline';
@@ -8,9 +8,10 @@ import { LeaveWorkflowChart } from '../../../components/LeaveWorkflowChart';
 import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
 import { flowNav } from '../../../lib/nav';
 import { buildPipelineSteps } from '../../../lib/workflow';
+import { requireFlowActiveUser } from '../../../lib/flow-actions/active-user';
 
 export default async function RequestDetail({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireActiveUser();
+  const user = await requireFlowActiveUser();
   const canApprove =
     (await userHasPermission(user.id, 'flow.leave.approve')) || (await userHasPermission(user.id, 'flow.admin'));
   const { id } = await params;
@@ -48,6 +49,7 @@ export default async function RequestDetail({ params }: { params: Promise<{ id: 
         eyebrow={req.profiles?.display_name ?? 'Requester'}
         pipelineEvents={history ?? []}
         actions={null}
+        showReason
       />
       <LeaveWorkflowChart steps={steps} />
       <Card className="mt-5 rounded-2xl bg-bg/60">

@@ -1,6 +1,6 @@
-import { createClient, getUserPermissions } from '@campuz360/auth/server';
+import { redirect } from 'next/navigation';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import { Button, CampusCopyButton, CampusFlashToasts, CampusToastForm, DialogFormFooter, FormModal, Input, Label, ModuleChrome, PageIntro } from '@campuz360/ui';
-import { requireActiveUser } from '../../lib/access';
 import {
   AVATAR_BUCKET,
   AVATAR_SIGNED_URL_TTL_SECONDS,
@@ -17,7 +17,9 @@ export default async function ProfilePage({
 }: {
   searchParams: Promise<{ avatar?: string; avatarError?: string }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect('/login');
+
   const permissions = await getUserPermissions(user.id);
   const { avatar, avatarError } = await searchParams;
   const supabase = await createClient();

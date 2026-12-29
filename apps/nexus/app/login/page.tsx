@@ -1,24 +1,36 @@
-import { redirect } from 'next/navigation';
+import { shellUrl } from '@campuz360/auth';
+import { Badge, CampusFlashToasts, Logo } from '@campuz360/ui';
 import { parseLoginFeedback, type LoginSearchParams } from '../../lib/auth-feedback';
-import { LoginScreen } from './login-screen';
-
-function resetFeedbackHref(params: LoginSearchParams) {
-  const query = new URLSearchParams();
-  if (params.flow) query.set('flow', params.flow);
-  if (params.error) query.set('error', params.error);
-  if (params.status) query.set('status', params.status);
-  if (params.fields) query.set('fields', params.fields);
-  const suffix = query.toString();
-  return suffix ? `/forgot-password?${suffix}` : '/forgot-password';
-}
+import { LoginForms } from './login-forms';
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<LoginSearchParams>;
 }) {
-  const params = await searchParams;
-  if (params.flow === 'reset') redirect(resetFeedbackHref(params));
+  const feedback = parseLoginFeedback(await searchParams);
 
-  return <LoginScreen feedback={parseLoginFeedback(params)} />;
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-12">
+      <CampusFlashToasts
+        message={feedback?.status === 'reset_sent' ? feedback.message : null}
+        tone="info"
+        clearHref="/nexus/login?flow=reset"
+      />
+      <div className="flex items-center gap-3">
+        <Logo />
+        <div>
+          <Badge>Nexus</Badge>
+          <h1 className="text-3xl font-extrabold tracking-tight">Sign in</h1>
+        </div>
+      </div>
+      <LoginForms feedback={feedback} />
+      <p className="text-center text-sm text-mut">
+        {/* Plain <a> to Shell origin — Next Link would stay under /nexus basePath */}
+        <a href={shellUrl('/')} className="text-blue">
+          Back to Shell
+        </a>
+      </p>
+    </main>
+  );
 }

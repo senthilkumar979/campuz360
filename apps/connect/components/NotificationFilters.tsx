@@ -25,7 +25,7 @@ const CATEGORY_LABELS = {
 } as const;
 
 export const NotificationFilters = ({ pageSize, status, category, view }: NotificationFiltersProps) => (
-  <div className="mb-5 space-y-3">
+  <div className="mb-5 min-w-0 max-w-full space-y-3">
     <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by read status">
       {NOTIFICATION_STATUSES.map((value) => (
         <FilterChip
@@ -75,7 +75,7 @@ const FilterChip = ({
   <a
     href={href}
     className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${
-      active ? 'bg-ink text-white' : 'border border-line bg-white text-ink hover:border-primary/40'
+      active ? 'bg-ink text-white' : 'border border-line bg-card text-ink hover:border-primary/40'
     }`}
     aria-current={active ? 'page' : undefined}
   >

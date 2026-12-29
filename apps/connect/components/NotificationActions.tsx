@@ -45,7 +45,7 @@ export const NotificationActions = ({ item, compact = false }: NotificationActio
   );
 
   return (
-    <div className={`flex gap-2 ${compact ? 'flex-nowrap justify-start' : 'flex-wrap justify-end'}`}>
+    <div className={`flex gap-2 ${compact ? 'flex-nowrap justify-start' : 'flex-wrap justify-start sm:justify-end'}`}>
       {openButton ? (compact ? <ActionTooltip label="Open">{openButton}</ActionTooltip> : openButton) : null}
       {markReadButton ? (
         compact ? (

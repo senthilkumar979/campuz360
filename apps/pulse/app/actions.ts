@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { eventCreateSchema } from '@campuz360/contracts';
-import { createClient, getActiveUser } from '@campuz360/auth/server';
+import { createClient, getUser } from '@campuz360/auth/server';
 import { campusDateTimeLocalToZoneIso, campusFail, campusOk, sanitizeRichText } from '@campuz360/ui';
 
 export async function createEventAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const parsed = eventCreateSchema.safeParse({
     title: formData.get('title'),
@@ -36,7 +36,7 @@ export async function createEventAction(formData: FormData) {
 }
 
 export async function registerAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const eventId = String(formData.get('eventId'));
   const supabase = await createClient();
@@ -69,7 +69,7 @@ export async function registerAction(formData: FormData) {
 }
 
 export async function cancelRegistrationAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { error } = await supabase
@@ -83,7 +83,7 @@ export async function cancelRegistrationAction(formData: FormData) {
 }
 
 export async function markAttendedAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { error } = await supabase
@@ -96,7 +96,7 @@ export async function markAttendedAction(formData: FormData) {
 }
 
 export async function updateLocationAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const eventId = String(formData.get('eventId'));
   const location = String(formData.get('location'));

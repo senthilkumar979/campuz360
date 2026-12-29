@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUserPermissions, requireActiveUser, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
+import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Badge,
   Button,
@@ -30,7 +31,8 @@ export default async function MaintenancePage({
 }: {
   searchParams: Promise<{ page?: string; pageSize?: string }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const isStaff =
     (await userHasPermission(user.id, 'residence.maintenance')) ||
     (await userHasPermission(user.id, 'residence.admin'));

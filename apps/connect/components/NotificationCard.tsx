@@ -18,7 +18,7 @@ export const NotificationCard = ({ item }: NotificationCardProps) => {
 
   return (
     <article
-      className={`relative overflow-hidden rounded-[28px] border bg-white shadow-[0_16px_40px_-28px_rgba(15,23,42,0.55)] ${
+      className={`relative overflow-hidden rounded-[28px] border bg-card shadow-sm ${
         item.is_read ? 'border-line/80' : 'border-primary/30'
       }`}
     >
@@ -59,7 +59,7 @@ export const NotificationCard = ({ item }: NotificationCardProps) => {
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-mut">{item.message}</p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-3">
+        <div className="flex shrink-0 flex-col items-start gap-3 sm:items-end">
           <CampusDateStamp value={item.created_at} variant="compact" label={item.is_read ? 'Read' : 'Received'} />
           <NotificationActions item={item} />
         </div>

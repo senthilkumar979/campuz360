@@ -111,8 +111,7 @@ export function buildLoginFeedbackUrl(params: {
   if (params.error) query.set('error', params.error);
   if (params.status) query.set('status', params.status);
   if (params.fields?.length) query.set('fields', params.fields.join(','));
-  const path = params.flow === 'reset' ? '/forgot-password' : '/login';
-  return `${path}?${query.toString()}`;
+  return `/login?${query.toString()}`;
 }
 
 export function parseLoginFeedback(params: LoginSearchParams): AuthFeedback | null {

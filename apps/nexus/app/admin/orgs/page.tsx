@@ -1,5 +1,5 @@
-import { createClient } from '@campuz360/auth/server';
-import { requireActivePermission } from '../../../lib/access';
+import { redirect } from 'next/navigation';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
 import { nexusNav } from '../../../lib/nav';
 import { Button, CampusFlashToasts, Card, DialogFormFooter, FormModal, Input, Label, ListPagination, ListToolbar, ModuleChrome, PageIntro, Select, listRange, parseListQuery } from '@campuz360/ui';
@@ -13,7 +13,10 @@ interface OrgsPageProps {
 }
 
 export default async function OrgsPage({ searchParams }: OrgsPageProps) {
-  const { user, permissions } = await requireActivePermission('nexus.admin');
+  const user = await getUser();
+  if (!user) redirect('/login');
+  if (!(await userHasPermission(user.id, 'nexus.admin'))) redirect('/');
+  const permissions = await getUserPermissions(user.id);
 
   const params = (await searchParams) ?? {};
   const { error, success } = params;

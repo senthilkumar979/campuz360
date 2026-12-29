@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
-import { createClient } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { Badge, EmptyState, ItemCard, ListPagination, ListToolbar, ModuleChrome, PageIntro } from '@campuz360/ui';
 import { listRange, listTotalPages, parseListQuery } from '@campuz360/ui';
-import { requireActivePermission } from '../../../lib/access';
 import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
 import { nexusNav } from '../../../lib/nav';
 
@@ -23,9 +22,12 @@ export default async function RolesPage({
 }: {
   searchParams?: Promise<{ page?: string; pageSize?: string }>;
 }) {
-  const { user, permissions } = await requireActivePermission('nexus.admin');
+  const user = await getUser();
+  if (!user) redirect('/login');
+  if (!(await userHasPermission(user.id, 'nexus.admin'))) redirect('/');
   const { page, pageSize } = parseListQuery((await searchParams) ?? {});
   const { from, to } = listRange(page, pageSize);
+  const permissions = await getUserPermissions(user.id);
   const supabase = await createClient();
   const { data, count } = await supabase
     .from('roles')
