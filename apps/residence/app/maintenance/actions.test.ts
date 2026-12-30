@@ -3,7 +3,10 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@campuz360/auth/server';
 import { reportMaintenanceAction } from '../actions';
 
-const mockGetUser = vi.hoisted(() => vi.fn());
+const { mockGetUser, mockUserHasPermission } = vi.hoisted(() => ({
+  mockGetUser: vi.fn(),
+  mockUserHasPermission: vi.fn().mockResolvedValue(true),
+}));
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
@@ -11,6 +14,7 @@ vi.mock('@campuz360/auth/server', () => ({
   createClient: vi.fn(),
   getUser: mockGetUser,
   getActiveUser: mockGetUser,
+  userHasPermission: mockUserHasPermission,
 }));
 
 vi.mock('@campuz360/ui', () => ({
