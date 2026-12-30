@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { createClient, getUser, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { campusFail, campusOk } from '@campuz360/ui';
+import { canManageEvent } from '../lib/event-auth';
 import { parsePulseEventInput } from '../lib/event-validation';
 
 export async function createEventAction(formData: FormData) {
