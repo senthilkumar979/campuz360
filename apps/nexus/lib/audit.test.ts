@@ -99,6 +99,37 @@ describe('audit helpers', () => {
     });
   });
 
+  it('maps role.revoke to a readable warning label and preserves revoke metadata', () => {
+    expect(formatAuditAction('role.revoke')).toEqual({ label: 'Role revoked', tone: 'warn' });
+
+    const profileMap = buildProfileMap([
+      { id: 'user-1', display_name: 'Alice Admin' },
+      { id: 'user-2', display_name: 'Bob Staff' },
+    ]);
+    const formatted = formatAuditEvent(
+      {
+        id: 'evt-revoke',
+        action: 'role.revoke',
+        created_at: '2026-12-28T10:30:00.000Z',
+        actor_id: 'user-1',
+        target_id: 'user-2',
+        meta: {
+          userRoleId: 'ur-1',
+          roleId: 'role-mod',
+          roleKey: 'module_admin',
+          moduleScope: 'flow',
+          orgUnitId: null,
+        },
+      },
+      profileMap,
+    );
+    expect(formatted.actionLabel).toBe('Role revoked');
+    expect(formatted.tone).toBe('warn');
+    expect(formatted.actorName).toBe('Alice Admin');
+    expect(formatted.targetName).toBe('Bob Staff');
+    expect(formatted.metaSummary).toBe('userRoleId: ur-1 · roleId: role-mod · roleKey: module_admin · moduleScope: flow');
+  });
+
   it('handles unknown or empty action strings', () => {
     expect(formatAuditAction('org.assign')).toEqual({ label: 'org.assign', tone: 'default' });
     expect(formatAuditAction('')).toEqual({ label: 'Unknown action', tone: 'default' });

@@ -11,6 +11,11 @@ const FLOW_ACTION_ERRORS: Record<string, string> = {
   submit: 'The request could not be fully saved. Refresh your list before retrying.',
   event_write: 'Your leave request was saved as pending, but its submission history could not be recorded. Check your list before retrying.',
   decision: 'The decision could not be fully recorded. Refresh the task list before retrying.',
+  attachment_empty: 'The selected file is empty.',
+  attachment_size: 'Supporting files must be 5 MiB or smaller.',
+  attachment_type: 'Choose a PDF, JPEG, PNG, WebP, or GIF file.',
+  attachment_spoofed: 'The file contents do not match the selected file type.',
+  attachment_upload: 'The supporting file could not be uploaded. Please try again.',
 };
 
 interface ValidationIssue {

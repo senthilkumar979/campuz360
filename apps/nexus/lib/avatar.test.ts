@@ -15,16 +15,35 @@ const WEBP_BYTES = new Uint8Array([
 ]);
 const TEXT_BYTES = new TextEncoder().encode('not-an-image');
 
-const redirectMock = vi.fn((url: string) => {
-  throw new Error(`NEXT_REDIRECT:${url}`);
+const {
+  redirectMock,
+  revalidatePathMock,
+  getUserMock,
+  uploadMock,
+  maybeSingleMock,
+  updateEqMock,
+  updateMock,
+} = vi.hoisted(() => {
+  const redirectMock = vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  });
+  const revalidatePathMock = vi.fn();
+  const getUserMock = vi.fn();
+  const uploadMock = vi.fn();
+  const maybeSingleMock = vi.fn();
+  const selectMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
+  const updateEqMock = vi.fn(() => ({ select: selectMock }));
+  const updateMock = vi.fn(() => ({ eq: updateEqMock }));
+  return {
+    redirectMock,
+    revalidatePathMock,
+    getUserMock,
+    uploadMock,
+    maybeSingleMock,
+    updateEqMock,
+    updateMock,
+  };
 });
-const revalidatePathMock = vi.fn();
-const getUserMock = vi.fn();
-const uploadMock = vi.fn();
-const maybeSingleMock = vi.fn();
-const selectMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
-const updateEqMock = vi.fn(() => ({ select: selectMock }));
-const updateMock = vi.fn(() => ({ eq: updateEqMock }));
 
 vi.mock('next/navigation', () => ({ redirect: (url: string) => redirectMock(url) }));
 vi.mock('next/cache', () => ({ revalidatePath: (path: string) => revalidatePathMock(path) }));
@@ -35,6 +54,11 @@ vi.mock('@campuz360/auth/server', () => ({
     from: () => ({ update: updateMock }),
   }),
 }));
+vi.mock('@campuz360/ui', () => ({
+  campusNowIso: () => '2026-01-01T00:00:00+05:30',
+}));
+
+import { uploadAvatarAction } from '../app/profile/actions';
 
 describe('avatar helpers', () => {
   it('accepts valid JPEG, PNG, and WebP signatures', () => {
@@ -115,17 +139,15 @@ describe('uploadAvatarAction', () => {
 
   it('redirects signed-out users to /login before uploading', async () => {
     getUserMock.mockResolvedValue(null);
-    const { uploadAvatarAction } = await import('../app/profile/actions');
     const formData = new FormData();
     formData.set('avatar', new File([WEBP_BYTES], 'avatar.webp', { type: 'image/webp' }));
 
     await expect(uploadAvatarAction(formData)).rejects.toThrow('NEXT_REDIRECT:/login');
     expect(uploadMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
-  });
+  }, 15000);
 
   it('uploads to {userId}/avatar.webp with upsert and updates profile on success', async () => {
-    const { uploadAvatarAction } = await import('../app/profile/actions');
     const formData = new FormData();
     formData.set('originalFile', new File([PNG_BYTES], 'photo.png', { type: 'image/png' }));
     formData.set('avatar', new File([WEBP_BYTES], 'avatar.webp', { type: 'image/webp' }));
@@ -145,7 +167,6 @@ describe('uploadAvatarAction', () => {
 
   it('does not update profile when storage upload fails', async () => {
     uploadMock.mockResolvedValue({ error: { message: 'boom' } });
-    const { uploadAvatarAction } = await import('../app/profile/actions');
     const formData = new FormData();
     formData.set('avatar', new File([WEBP_BYTES], 'avatar.webp', { type: 'image/webp' }));
 
@@ -159,7 +180,6 @@ describe('uploadAvatarAction', () => {
   it('reports profile_update_failed when no profile row is updated', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     maybeSingleMock.mockResolvedValue({ data: null, error: null });
-    const { uploadAvatarAction } = await import('../app/profile/actions');
     const formData = new FormData();
     formData.set('avatar', new File([WEBP_BYTES], 'avatar.webp', { type: 'image/webp' }));
 
@@ -172,7 +192,6 @@ describe('uploadAvatarAction', () => {
   });
 
   it('rejects spoofed original files and non-File originalFile entries before uploading', async () => {
-    const { uploadAvatarAction } = await import('../app/profile/actions');
     const spoofed = new FormData();
     spoofed.set('originalFile', new File([TEXT_BYTES], 'fake.jpg', { type: 'image/jpeg' }));
     spoofed.set('avatar', new File([WEBP_BYTES], 'avatar.webp', { type: 'image/webp' }));

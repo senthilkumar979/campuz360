@@ -164,18 +164,23 @@ export default async function ResidenceHome({
           ) : null
         }
         actions={
-          <FormModal label="Request room change" className="group" icon="none">
-            <CampusToastForm
-              action={roomChangeAction}
-              className="space-y-3"
-              loading="Submitting room change..."
-              success={{ title: 'Room change requested', description: 'Housing staff will review your request.' }}
-              error={{ title: 'Could not submit request', description: 'Please try again in a moment.' }}
-            >
-              <Input name="reason" aria-label="Room change reason" placeholder="Request room change reason" required />
-              <DialogFormFooter primary={<Button type="submit">Submit request</Button>} />
-            </CampusToastForm>
-          </FormModal>
+          <>
+            <FormModal label="Request room change" className="group" icon="none">
+              <CampusToastForm
+                action={roomChangeAction}
+                className="space-y-3"
+                loading="Submitting room change..."
+                success={{ title: 'Room change requested', description: 'Housing staff will review your request.' }}
+                error={{ title: 'Could not submit request', description: 'Please try again in a moment.' }}
+              >
+                <Input name="reason" aria-label="Room change reason" placeholder="Request room change reason" required />
+                <DialogFormFooter primary={<Button type="submit">Submit request</Button>} />
+              </CampusToastForm>
+            </FormModal>
+            <Button asChild variant="outline">
+              <a href="/residence/change-requests">View requests</a>
+            </Button>
+          </>
         }
       />
       {(announcements ?? []).length || alertTotal > 0 || isAdmin ? (

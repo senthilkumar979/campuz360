@@ -6,6 +6,7 @@ import {
   checkOutAction,
   setRoomStatusAction,
 } from '../app/actions';
+import { countActiveAllocations } from '../lib/residence';
 
 interface ProfileOption {
   id: string;
@@ -60,7 +61,7 @@ export const BuildingCard = ({ building, profiles }: BuildingCardProps) => (
             <Badge>{room.status}</Badge>
           </div>
           <p className="text-xs text-mut">
-            Capacity {room.capacity} · Allocated {room.residence_allocations?.length ?? 0}
+            Capacity {room.capacity} · Allocated {countActiveAllocations(room.residence_allocations)}
           </p>
           <FormModal label={`Manage room ${room.room_number}`} title={`Manage room ${room.room_number}`} className="group mt-2">
             <CampusToastForm
@@ -99,7 +100,7 @@ export const BuildingCard = ({ building, profiles }: BuildingCardProps) => (
           {(room.residence_allocations ?? [])
             .filter((allocation) => !allocation.checked_out_at)
             .map((allocation) => (
-              <div key={allocation.id} className="mt-2 flex gap-2">
+              <div key={allocation.id} className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <CampusToastForm
                   action={checkInAction}
                   loading="Checking in..."
@@ -107,7 +108,7 @@ export const BuildingCard = ({ building, profiles }: BuildingCardProps) => (
                   error={{ title: 'Could not check in', description: 'Please try again in a moment.' }}
                 >
                   <input type="hidden" name="allocationId" value={allocation.id} />
-                  <Button type="submit" size="sm" variant="outline" aria-label={`Check in room ${room.room_number}`}>
+                  <Button type="submit" size="sm" variant="outline" className="w-full sm:w-auto" aria-label={`Check in room ${room.room_number}`}>
                     Check in
                   </Button>
                 </CampusToastForm>
@@ -118,7 +119,7 @@ export const BuildingCard = ({ building, profiles }: BuildingCardProps) => (
                   error={{ title: 'Could not check out', description: 'Please try again in a moment.' }}
                 >
                   <input type="hidden" name="allocationId" value={allocation.id} />
-                  <Button type="submit" size="sm" variant="danger" aria-label={`Check out room ${room.room_number}`}>
+                  <Button type="submit" size="sm" variant="danger" className="w-full sm:w-auto" aria-label={`Check out room ${room.room_number}`}>
                     Check out
                   </Button>
                 </CampusToastForm>

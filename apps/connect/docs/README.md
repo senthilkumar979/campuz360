@@ -46,6 +46,18 @@ Campuz360 is a Shell-composed set of Next.js MFEs on shared Supabase. **Connect*
 | `connect.announce` | Publish announcements |
 | `connect.admin` | Administer Connect |
 
+## Announcement audience mapping
+
+Campuz360 uses RBAC permissions (no dedicated `student`/`staff` role keys). Both the `announcements_select` RLS policy and Connect's app helpers apply the same mapping:
+
+| Audience | Who can view & receive notifications |
+| --- | --- |
+| `all` | Any authenticated campus user |
+| `students` | Users with `flow.leave.submit`, `connect.admin`, or the author (`author_id = auth.uid()`) |
+| `staff` | Users with `connect.announce`, `flow.leave.approve`, `nexus.admin`, `connect.admin`, or the author (`author_id = auth.uid()`) |
+
+Publishers always see announcements they authored (`author_id = auth.uid()`), and Connect/platform admins (`connect.admin`) see all audiences.
+
 ## Shell integration
 
 - Header bell → `/connect/notifications`

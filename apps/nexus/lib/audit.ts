@@ -31,6 +31,7 @@ export interface FormattedAuditEvent {
 
 const ACTION_META: Record<string, { label: string; tone: AuditTone }> = {
   'role.grant': { label: 'Role granted', tone: 'success' },
+  'role.revoke': { label: 'Role revoked', tone: 'warn' },
   'user.suspend': { label: 'User suspended', tone: 'warn' },
 };
 

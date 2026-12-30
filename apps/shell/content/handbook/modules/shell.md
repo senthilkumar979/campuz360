@@ -90,6 +90,9 @@ Shell proxies module prefixes to remote origins (local ports by default):
 
 Canonical platform docs live in repo [`docs/`](/handbook). Module self-docs live in each `apps/<mfe>/docs/`.
 
+> [!NOTE] Lightweight layout & notification bell
+> `/handbook` intentionally retains its lightweight layout (`app/handbook/layout.tsx`) without `ShellLayout` or the unread-notification query so static documentation stays fast and decoupled from session state. The notification bell appears on Home (`/`) and Search (`/search`) only.
+
 ```bash
 pnpm handbook:sync   # copies platform + module docs into Shell content/
 ```
@@ -104,6 +107,25 @@ Browse in-app at `/handbook`. Handbook keeps its own lightweight layout and the 
 | `@campuz360/auth` | Session + permissions |
 | `@campuz360/contracts` | `MODULES` catalog |
 | `@localix-ai/flowdown` | Handbook Markdown rendering |
+
+## Workspace package imports
+
+Cross-package imports in Shell must use the owning workspace package name and one of its declared public entry points (no wildcards, no `src/` subpaths, and no `../../../` traversal into `packages/*` or other `apps/*`):
+
+| Package | Supported public entry points | Boundary |
+| --- | --- | --- |
+| `@campuz360/auth` | `@campuz360/auth` | Isomorphic env/URL helpers + `Permission` type |
+| `@campuz360/auth` | `@campuz360/auth/server` | Server-only (`next/headers`) |
+| `@campuz360/auth` | `@campuz360/auth/client` | Client-only (`'use client'`) |
+| `@campuz360/auth` | `@campuz360/auth/middleware` | Next.js middleware session refresh |
+| `@campuz360/ui` | `@campuz360/ui`, `@campuz360/ui/globals.css` | Shared UI components, hooks, styles |
+| `@campuz360/contracts` | `@campuz360/contracts` | Shared schemas, `MODULES`, `PERMISSIONS` |
+| `@campuz360/config` | `tsconfig.base.json`, `tsconfig.next.json`, `tailwind-preset.css` | Build/style config |
+
+- **Allowed:** `import { getUser } from '@campuz360/auth/server'`, `import { shellUrl } from '@campuz360/auth'`, `import { Button } from '@campuz360/ui'`, `import { MODULES } from '@campuz360/contracts'`.
+- **Disallowed:** `@campuz360/auth/src/server`, `@campuz360/ui/src/lib/cn`, `../../../packages/ui/src`, `../../nexus/lib/...`, or another app's `@/` alias.
+- Keep `@/` strictly for app-local files within `apps/shell` (`apps/shell/tsconfig.json`).
+- Guarded by [`lib/workspace-exports.test.ts`](../lib/workspace-exports.test.ts). Package-level `README.md` docs live with each owning package.
 
 ## Toast feedback
 

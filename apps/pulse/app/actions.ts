@@ -95,35 +95,80 @@ export async function cancelRegistrationAction(formData: FormData) {
 export async function markAttendedAction(formData: FormData) {
   const user = await getUser();
   if (!user) return campusFail('Sign in required');
+  const registrationId = String(formData.get('registrationId') ?? '').trim();
+  if (!registrationId) return campusFail('Could not mark attendance', 'Missing registration.');
+  const suppliedEventId = String(formData.get('eventId') ?? '').trim();
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: registration, error: regError } = await supabase
+    .from('pulse_registrations')
+    .select('id, event_id')
+    .eq('id', registrationId)
+    .maybeSingle();
+  if (regError || !registration) return campusFail('Could not mark attendance', 'Registration not found.');
+  if (suppliedEventId && suppliedEventId !== registration.event_id) {
+    return campusFail('Could not mark attendance', 'Registration does not belong to this event.');
+  }
+  const { data: event, error: eventError } = await supabase
+    .from('pulse_events')
+    .select('id, organizer_id')
+    .eq('id', registration.event_id)
+    .maybeSingle();
+  if (eventError || !event) return campusFail('Could not mark attendance', 'Event not found.');
+  const permissions = await getUserPermissions(user.id);
+  if (!canManageEvent(event, user.id, permissions)) {
+    return campusFail('Not authorized', 'Only the event organizer or a Pulse admin can mark attendance.');
+  }
+  const { data: updated, error } = await supabase
     .from('pulse_registrations')
     .update({ status: 'attended' })
-    .eq('id', String(formData.get('registrationId')));
-  if (error) return campusFail('Could not mark attendance');
-  revalidatePath(`/pulse/events/${formData.get('eventId')}`);
+    .eq('id', registration.id)
+    .eq('event_id', registration.event_id)
+    .select('id')
+    .maybeSingle();
+  if (error || !updated) return campusFail('Could not mark attendance');
+  revalidatePath(`/pulse/events/${registration.event_id}`);
   return campusOk('Attendance recorded');
 }
 
 export async function updateLocationAction(formData: FormData) {
   const user = await getUser();
   if (!user) return campusFail('Sign in required');
-  const eventId = String(formData.get('eventId'));
-  const location = String(formData.get('location'));
-  if (!location.trim()) return campusFail('Could not update location', 'Enter a location.');
+  const eventId = String(formData.get('eventId') ?? '').trim();
+  if (!eventId) return campusFail('Could not update location', 'Missing event.');
+  const location = String(formData.get('location') ?? '').trim();
+  if (!location) return campusFail('Could not update location', 'Enter a location.');
   const supabase = await createClient();
-  const { error } = await supabase.from('pulse_events').update({ location }).eq('id', eventId);
-  if (error) return campusFail('Could not update location');
-  const { data: regs } = await supabase.from('pulse_registrations').select('user_id').eq('event_id', eventId).neq('status', 'cancelled');
+  const { data: event, error: eventError } = await supabase
+    .from('pulse_events')
+    .select('id, organizer_id')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (eventError || !event) return campusFail('Could not update location', 'Event not found.');
+  const permissions = await getUserPermissions(user.id);
+  if (!canManageEvent(event, user.id, permissions)) {
+    return campusFail('Not authorized', 'Only the event organizer or a Pulse admin can update the location.');
+  }
+  const { data: updated, error } = await supabase
+    .from('pulse_events')
+    .update({ location })
+    .eq('id', event.id)
+    .select('id')
+    .maybeSingle();
+  if (error || !updated) return campusFail('Could not update location');
+  const { data: regs } = await supabase
+    .from('pulse_registrations')
+    .select('user_id')
+    .eq('event_id', event.id)
+    .neq('status', 'cancelled');
   for (const r of regs ?? []) {
     await supabase.rpc('create_notification', {
       p_user_id: r.user_id,
       p_title: 'Event location changed',
       p_message: `New location: ${location}`,
-      p_link: `/pulse/events/${eventId}`,
+      p_link: `/pulse/events/${event.id}`,
       p_category: 'events',
     });
   }
-  revalidatePath(`/pulse/events/${eventId}`);
+  revalidatePath(`/pulse/events/${event.id}`);
   return campusOk('Location updated', { description: `New location: ${location}` });
 }

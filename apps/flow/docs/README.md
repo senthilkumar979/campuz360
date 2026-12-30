@@ -35,6 +35,10 @@ Unauthenticated users are redirected to Nexus login via `shellUrl(NEXUS_LOGIN_PA
 | `flow_requests` | Leave (or similar) requests: requester, dates, status, rationale |
 | `flow_approval_events` | Decision trail (approve / reject + comments) |
 
+Leave requests may include an optional PDF, JPEG, PNG, WebP, or GIF supporting
+file (maximum 5 MiB per file). Files are stored privately; requesters and users with
+`flow.leave.approve` or `flow.admin` can download them from request history.
+
 Statuses typically include `pending`, approved, and rejected (see UI filters and Zod schemas in `@campuz360/contracts`).
 
 ## Permissions

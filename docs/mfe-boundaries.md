@@ -62,6 +62,23 @@ Cross-MFE links use absolute paths (`href="/flow"`), never relative imports acro
 | `@campuz360/contracts` | Any team with design note | Treat as a public contract |
 | `@campuz360/config` | Mentor | Rare changes |
 
+### Workspace import conventions
+
+Cross-package imports must use the owning workspace package name and one of its declared public entry points (documented in each `packages/*/README.md`). Package `exports` maps are explicit with no wildcards so internal file layout stays private and server/client boundaries stay intact.
+
+- **Allowed:**
+  - `import { getUser } from '@campuz360/auth/server'`
+  - `import { createClient } from '@campuz360/auth/client'`
+  - `import { updateSession } from '@campuz360/auth/middleware'`
+  - `import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth'`
+  - `import { Button, Card } from '@campuz360/ui'` and `import '@campuz360/ui/globals.css'`
+  - `import { MODULES, type Permission } from '@campuz360/contracts'`
+  - `"extends": "@campuz360/config/tsconfig.next.json"`
+- **Disallowed:**
+  - Deep private subpaths such as `@campuz360/auth/src/server`, `@campuz360/ui/src/lib/cn`, or `@campuz360/contracts/src/modules`
+  - Relative traversal across app or package boundaries (e.g., `../../../packages/ui/src`, `../../nexus/lib/...`)
+  - Importing another app's local `@/` alias (keep `@/` strictly for app-local files inside each `apps/<mfe>/`)
+
 > [!TABS]
 > #### Local
 >

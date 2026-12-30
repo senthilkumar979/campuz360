@@ -5,6 +5,10 @@ import { Button, Input, Label } from '@campuz360/ui';
 import { ActionError } from './ActionError';
 import { flowActionErrorMessage } from '../lib/action-feedback';
 import { LEAVE_TYPE_OPTIONS } from '../lib/leave-types';
+import {
+  FLOW_ATTACHMENT_ACCEPT,
+  MAX_FLOW_ATTACHMENT_SIZE_MIB,
+} from '../lib/attachment';
 
 interface LeaveRequestFormFieldsProps {
   feedbackCode?: string;
@@ -84,6 +88,19 @@ export function LeaveRequestFormFields({
           value={reason}
           onChange={(event) => onReasonChange(event.target.value)}
         />
+      </div>
+      <div className="space-y-1 md:col-span-2">
+        <Label htmlFor="leave-attachment">Supporting file (optional)</Label>
+        <Input
+          id="leave-attachment"
+          name="attachment"
+          type="file"
+          accept={FLOW_ATTACHMENT_ACCEPT}
+          aria-describedby="leave-attachment-help"
+        />
+        <p id="leave-attachment-help" className="text-xs text-mut">
+          PDF, JPEG, PNG, WebP, or GIF. Max {MAX_FLOW_ATTACHMENT_SIZE_MIB} MiB.
+        </p>
       </div>
       <div className="md:col-span-2">
         <ActionError message={flowActionErrorMessage(feedbackCode)} />
