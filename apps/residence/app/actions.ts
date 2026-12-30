@@ -100,7 +100,7 @@ export async function reportMaintenanceAction(formData: FormData) {
   const input = validateMaintenanceInput(formData, sanitizeRichText, richTextToPlain);
   if (!input.ok) return campusFail('Could not report issue', input.error);
   const supabase = await createClient();
-  const { error } = await supabase.from('residence_maintenance').insert({ resident_id: user.id, ...parsed.data });
+  const { error } = await supabase.from('residence_maintenance').insert({ resident_id: auth.user.id, ...input.data });
   if (error) {
     console.error('[residence:maintenance] insert failed', { code: error.code, message: error.message });
     return campusFail('Could not report issue');
