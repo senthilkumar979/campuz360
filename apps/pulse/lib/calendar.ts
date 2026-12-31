@@ -1,4 +1,4 @@
-import { campusDateKey } from '@campuz360/ui';
+import { campusDateKey, parseCampusInstant } from '@campuz360/ui';
 
 export interface CalendarEvent {
   id: string;
@@ -47,27 +47,10 @@ export interface CalendarDayGroup {
   events: CalendarEvent[];
 }
 
-const UTC_DATE_HEADING = new Intl.DateTimeFormat('en-US', {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-});
-
-export function utcDateKey(value: string | Date): string {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toISOString().slice(0, 10);
-}
-
-export function formatUtcDateHeading(dayKey: string): string {
-  const date = new Date(`${dayKey}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return dayKey;
-  return UTC_DATE_HEADING.format(date);
-}
-
 export function groupEventsByDay(events: CalendarEvent[]) {
   const grouped = new Map<string, CalendarEvent[]>();
   for (const event of events) {
-    const key = utcDateKey(event.starts_at);
+    const key = campusDateKey(event.starts_at);
     if (!key) continue;
     const list = grouped.get(key) ?? [];
     list.push(event);
@@ -83,9 +66,9 @@ export function sortedEventDays(events: CalendarEvent[]): CalendarDayGroup[] {
     .map(([dayKey, dayEvents]) => ({
       dayKey,
       events: [...dayEvents].sort((a, b) => {
-        const aTime = Date.parse(a.starts_at);
-        const bTime = Date.parse(b.starts_at);
-        if (Number.isFinite(aTime) && Number.isFinite(bTime) && aTime !== bTime) {
+        const aTime = parseCampusInstant(a.starts_at)?.getTime();
+        const bTime = parseCampusInstant(b.starts_at)?.getTime();
+        if (aTime !== undefined && bTime !== undefined && aTime !== bTime) {
           return aTime - bTime;
         }
         return a.starts_at.localeCompare(b.starts_at);
