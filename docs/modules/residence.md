@@ -74,6 +74,17 @@ Room status, assign, check-in, check-out, room-change, maintenance, and building
 > - Do not own club membership (Sphere)
 > - Keep RLS so residents only see appropriate allocation/maintenance rows
 
+## Import alias (`@/`)
+
+`apps/residence/tsconfig.json` maps `@/*` to `./*` (the `apps/residence/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { loadCampusInboxPreview } from '@/lib/inbox-preview';`
+  - `import { RESIDENCE_NAV } from '@/lib/nav';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
+
 ## Related reading
 
 - [Feature backlog](/handbook/backlog)

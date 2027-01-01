@@ -7,7 +7,7 @@ import {
   RECOVERY_COOKIE_NAME,
   getClearedRecoveryCookieOptions,
   getPasswordValidationStatus,
-} from '../../lib/password-reset';
+} from '@/lib/password-reset';
 
 function clearRecoveryCookie(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   cookieStore.set(RECOVERY_COOKIE_NAME, '', getClearedRecoveryCookieOptions());

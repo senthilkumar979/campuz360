@@ -93,6 +93,18 @@ Profile save, role grant, suspend, and unsuspend show gooey-toast results. Avata
 > - No Module Federation
 > - Never ship `service_role` to the client
 
+## Import alias (`@/`)
+
+`apps/nexus/tsconfig.json` maps `@/*` to `./*` (the `apps/nexus/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { loadCampusInboxPreview } from '@/lib/inbox-preview';`
+  - `import { nexusNav } from '@/lib/nav';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
+- `apps/nexus/vitest.config.ts` mirrors this alias so Vitest resolves `@/` identically to TypeScript.
+
 ## Related reading
 
 - [Architecture](/handbook/architecture)

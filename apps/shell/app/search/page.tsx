@@ -2,13 +2,13 @@ import { redirect } from 'next/navigation';
 import { NEXUS_LOGIN_PATH, shellUrl } from '@campuz360/auth';
 import { createClient, getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
 import { Badge, Card, EmptyState } from '@campuz360/ui';
-import { ShellLayout } from '../../components/ShellLayout';
+import { ShellLayout } from '@/components/ShellLayout';
 import {
   isUserProfileActive,
   normalizeSearchQuery,
   searchPermittedModules,
-} from '../../lib/search';
-import { getRecentNotifications, getUnreadNotificationCount } from '../../lib/unread-notifications';
+} from '@/lib/search';
+import { getRecentNotifications, getUnreadNotificationCount } from '@/lib/unread-notifications';
 
 export default async function SearchPage({
   searchParams,

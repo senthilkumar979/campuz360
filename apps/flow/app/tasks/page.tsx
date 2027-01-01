@@ -10,13 +10,13 @@ import {
   listTotalPages,
   parseListQuery,
 } from '@campuz360/ui';
-import { LeaveTaskCard } from '../../components/LeaveRequestCard';
-import { ActionError } from '../../components/ActionError';
+import { LeaveTaskCard } from '@/components/LeaveRequestCard';
+import { ActionError } from '@/components/ActionError';
 import { decideLeaveAction } from '../actions';
-import { loadCampusInboxPreview } from '../../lib/inbox-preview';
-import { flowNav } from '../../lib/nav';
-import { flowActionErrorMessage } from '../../lib/action-feedback';
-import { requireFlowActiveUser } from '../../lib/flow-actions/active-user';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { flowNav } from '@/lib/nav';
+import { flowActionErrorMessage } from '@/lib/action-feedback';
+import { requireFlowActiveUser } from '@/lib/flow-actions/active-user';
 
 interface TaskRow {
   id: string;

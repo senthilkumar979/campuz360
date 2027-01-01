@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { MODULES } from '@campuz360/contracts';
 import { getUser, getUserPermissions, hasSupabaseEnv } from '@campuz360/auth/server';
 import { Logo } from '@campuz360/ui';
-import { HandbookNav } from '../../components/HandbookNav';
-import { ShellFooter } from '../../components/ShellFooter';
+import { HandbookNav } from '@/components/HandbookNav';
+import { ShellFooter } from '@/components/ShellFooter';
 import './handbook.css';
 
 export default async function HandbookLayout({ children }: { children: React.ReactNode }) {

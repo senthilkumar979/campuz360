@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Badge } from '@campuz360/ui';
-import { HandbookMarkdown } from '../../../components/HandbookMarkdown';
-import { HANDBOOK_DOCS, getHandbookDoc, readHandbookMarkdown } from '../../../lib/handbook';
+import { HandbookMarkdown } from '@/components/HandbookMarkdown';
+import { HANDBOOK_DOCS, getHandbookDoc, readHandbookMarkdown } from '@/lib/handbook';
 
 export function generateStaticParams() {
   return HANDBOOK_DOCS.filter((doc) => doc.slug !== 'index').map((doc) => ({ slug: doc.slug }));

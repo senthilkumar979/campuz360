@@ -14,19 +14,19 @@ import {
   parseListQuery,
   parseListView,
 } from '@campuz360/ui';
-import { MarkAllReadButton } from '../../components/InboxToastActions';
-import { NotificationCard } from '../../components/NotificationCard';
-import { NotificationFilters } from '../../components/NotificationFilters';
-import { InboxIcon } from '../../components/NotificationIcons';
-import { NotificationTable } from '../../components/NotificationTable';
+import { MarkAllReadButton } from '@/components/InboxToastActions';
+import { NotificationCard } from '@/components/NotificationCard';
+import { NotificationFilters } from '@/components/NotificationFilters';
+import { InboxIcon } from '@/components/NotificationIcons';
+import { NotificationTable } from '@/components/NotificationTable';
 import {
   inboxListParams,
   parseNotificationCategory,
   parseNotificationStatus,
   type InboxNotification,
-} from '../../lib/notifications';
-import { loadCampusInboxPreview } from '../../lib/inbox-preview';
-import { CONNECT_NAV } from '../../lib/nav';
+} from '@/lib/notifications';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { CONNECT_NAV } from '@/lib/nav';
 
 export default async function InboxPage({
   searchParams,

@@ -23,8 +23,8 @@ import {
   parseListQuery,
 } from '@campuz360/ui';
 import { closeTicketAction, reportMaintenanceAction } from '../actions';
-import { loadCampusInboxPreview } from '../../lib/inbox-preview';
-import { RESIDENCE_NAV } from '../../lib/nav';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { RESIDENCE_NAV } from '@/lib/nav';
 
 export default async function MaintenancePage({
   searchParams,

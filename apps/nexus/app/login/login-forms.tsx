@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Button, Card, Input, Label } from '@campuz360/ui';
-import { FIELD_ERROR_MESSAGES, type AuthFeedback, type AuthField, type AuthFlow } from '../../lib/auth-feedback';
+import { FIELD_ERROR_MESSAGES, type AuthFeedback, type AuthField, type AuthFlow } from '@/lib/auth-feedback';
 import { resetPasswordAction, signInAction, signUpAction } from '../actions';
 
 function FlowAlert({ feedback, flow, id }: { feedback: AuthFeedback | null; flow: AuthFlow; id?: string }) {

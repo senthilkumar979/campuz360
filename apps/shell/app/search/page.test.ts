@@ -27,12 +27,12 @@ vi.mock('@campuz360/auth/server', () => ({
   getUserPermissions: mocks.getUserPermissions,
   createClient: mocks.createClient,
 }));
-vi.mock('../../lib/unread-notifications', () => ({
+vi.mock('@/lib/unread-notifications', () => ({
   getUnreadNotificationCount: mocks.getUnreadNotificationCount,
   getRecentNotifications: vi.fn().mockResolvedValue([]),
 }));
-vi.mock('../../lib/search', async () => {
-  const actual = await vi.importActual<typeof import('../../lib/search')>('../../lib/search');
+vi.mock('@/lib/search', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/search')>('@/lib/search');
   return {
     ...actual,
     isUserProfileActive: mocks.isUserProfileActive,

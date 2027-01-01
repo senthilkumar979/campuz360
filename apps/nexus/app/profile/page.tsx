@@ -6,11 +6,11 @@ import {
   AVATAR_SIGNED_URL_TTL_SECONDS,
   getAvatarErrorMessage,
   getInitials,
-} from '../../lib/avatar';
+} from '@/lib/avatar';
 import { updateProfileAction } from '../actions';
 import { AvatarUploadForm } from './AvatarUploadForm';
-import { loadCampusInboxPreview } from '../../lib/inbox-preview';
-import { nexusNav } from '../../lib/nav';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { nexusNav } from '@/lib/nav';
 
 export default async function ProfilePage({
   searchParams,

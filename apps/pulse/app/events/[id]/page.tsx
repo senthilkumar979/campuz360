@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Badge,
@@ -14,21 +14,45 @@ import {
   ModuleChrome,
   RichTextView,
 } from '@campuz360/ui';
-import { cancelRegistrationAction, markAttendedAction, registerAction, updateLocationAction } from '../../actions';
-import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
-import { PULSE_NAV } from '../../../lib/nav';
+import { cancelRegistrationAction, markAttendedAction, registerAction, updateLocationAction } from '@/app/actions';
+import { canManageEvent } from '@/lib/event-auth';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { PULSE_NAV } from '@/lib/nav';
+
+type AttendeeRow = {
+  id: string;
+  user_id: string;
+  status: string;
+  profiles?: { display_name?: string | null } | { display_name?: string | null }[] | null;
+};
 
 export default async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();
   if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const { id } = await params;
-  const canOrganize = await userHasPermission(user.id, 'pulse.organize') || await userHasPermission(user.id, 'pulse.admin');
   const supabase = await createClient();
-  const { data: event } = await supabase.from('pulse_events').select('*').eq('id', id).single();
-  const { data: regs } = await supabase.from('pulse_registrations').select('*, profiles:user_id(display_name)').eq('event_id', id);
-  const mine = (regs ?? []).find((r) => r.user_id === user.id);
-  const permissions = await getUserPermissions(user.id);
-  const inbox = await loadCampusInboxPreview(user.id);
+  const [{ data: event }, permissions, inbox] = await Promise.all([
+    supabase.from('pulse_events').select('*').eq('id', id).maybeSingle(),
+    getUserPermissions(user.id),
+    loadCampusInboxPreview(user.id),
+  ]);
+  const canManage = canManageEvent(event, user.id, permissions);
+  const { data: mine } = await supabase
+    .from('pulse_registrations')
+    .select('id, event_id, user_id, status')
+    .eq('event_id', id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  const attendeeRegs: AttendeeRow[] = canManage
+    ? (
+        (
+          await supabase
+            .from('pulse_registrations')
+            .select('id, user_id, status, profiles:user_id(display_name)')
+            .eq('event_id', id)
+        ).data as AttendeeRow[] | null
+      ) ?? []
+    : [];
 
   return (
     <ModuleChrome title="Pulse" moduleId="pulse" color="#0369a1" homeHref="/pulse" currentPath="/pulse" nav={PULSE_NAV} permissions={permissions} {...inbox}>
@@ -71,7 +95,7 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
           </CampusToastForm>
         )}
       </div>
-      {canOrganize ? (
+      {event && canManage ? (
         <Card className="mt-6">
           <FormModal label="Update location" className="group">
             <CampusToastForm
@@ -82,29 +106,34 @@ export default async function EventDetail({ params }: { params: Promise<{ id: st
               error={{ title: 'Could not update location', description: 'Please try again in a moment.' }}
             >
               <input type="hidden" name="eventId" value={id} />
-              <Input name="location" aria-label="Event location" defaultValue={event?.location ?? ''} required />
+              <Input name="location" aria-label="Event location" defaultValue={event.location ?? ''} required />
               <DialogFormFooter primary={<Button type="submit">Save location</Button>} />
             </CampusToastForm>
           </FormModal>
           <h2 className="mb-2 mt-6 font-bold">Attendees</h2>
-          {(regs ?? []).map((r: any) => (
-            <div key={r.id} className="mb-2 flex items-center gap-2">
-              <span>{r.profiles?.display_name}</span>
-              <Badge>{r.status}</Badge>
-              {r.status === 'registered' ? (
-                <CampusToastForm
-                  action={markAttendedAction}
-                  loading="Recording attendance..."
-                  success={{ title: 'Attendance recorded' }}
-                  error={{ title: 'Could not mark attendance', description: 'Please try again in a moment.' }}
-                >
-                  <input type="hidden" name="registrationId" value={r.id} />
-                  <input type="hidden" name="eventId" value={id} />
-                  <Button type="submit" size="sm" variant="outline" aria-label={`Mark ${r.profiles?.display_name ?? 'attendee'} attended`}>Attended</Button>
-                </CampusToastForm>
-              ) : null}
-            </div>
-          ))}
+          {attendeeRegs.map((r) => {
+            const displayName = Array.isArray(r.profiles)
+              ? r.profiles[0]?.display_name
+              : r.profiles?.display_name;
+            return (
+              <div key={r.id} className="mb-2 flex items-center gap-2">
+                <span>{displayName}</span>
+                <Badge>{r.status}</Badge>
+                {r.status === 'registered' ? (
+                  <CampusToastForm
+                    action={markAttendedAction}
+                    loading="Recording attendance..."
+                    success={{ title: 'Attendance recorded' }}
+                    error={{ title: 'Could not mark attendance', description: 'Please try again in a moment.' }}
+                  >
+                    <input type="hidden" name="registrationId" value={r.id} />
+                    <input type="hidden" name="eventId" value={id} />
+                    <Button type="submit" size="sm" variant="outline" aria-label={`Mark ${displayName ?? 'attendee'} attended`}>Attended</Button>
+                  </CampusToastForm>
+                ) : null}
+              </div>
+            );
+          })}
         </Card>
       ) : null}
     </ModuleChrome>

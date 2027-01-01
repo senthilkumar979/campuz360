@@ -9,7 +9,7 @@ import {
   getAvatarPath,
   validateAvatarBytes,
   validateWebpBytes,
-} from '../../lib/avatar';
+} from '@/lib/avatar';
 
 function fail(code: string): never {
   redirect(`/profile?avatarError=${encodeURIComponent(code)}`);

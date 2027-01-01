@@ -1,5 +1,5 @@
 import { Button, Select } from '@campuz360/ui';
-import type { DirectorySort, DirectorySortDir } from '../../lib/directory';
+import type { DirectorySort, DirectorySortDir } from '@/lib/directory';
 import { DirectorySearch } from './DirectorySearch';
 
 interface DirectoryFiltersProps {

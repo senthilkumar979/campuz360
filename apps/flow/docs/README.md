@@ -35,6 +35,10 @@ Unauthenticated users are redirected to Nexus login via `shellUrl(NEXUS_LOGIN_PA
 | `flow_requests` | Leave (or similar) requests: requester, dates, status, rationale |
 | `flow_approval_events` | Decision trail (approve / reject + comments) |
 
+Leave requests may include an optional PDF, JPEG, PNG, WebP, or GIF supporting
+file (maximum 5 MiB per file). Files are stored privately; requesters and users with
+`flow.leave.approve` or `flow.admin` can download them from request history.
+
 Statuses typically include `pending`, approved, and rejected (see UI filters and Zod schemas in `@campuz360/contracts`).
 
 ## Permissions
@@ -81,6 +85,17 @@ Submitting leave, approving, and rejecting show a promise toast with success or 
 > - Do not own user directory or profiles
 > - Do not publish campus-wide announcements (Connect)
 > - Do not add Module Federation remotes
+
+## Import alias (`@/`)
+
+`apps/flow/tsconfig.json` maps `@/*` to `./*` (the `apps/flow/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { ApprovalTimeline } from '@/components/ApprovalTimeline';`
+  - `import { buildPipelineSteps } from '@/lib/workflow';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
 
 ## Related reading
 

@@ -1,7 +1,7 @@
 import { Button, CampusToastForm, ConfirmDelete, DialogFormFooter, FormModal, Input, Select } from '@campuz360/ui';
 import { assignRoleAction, suspendUserAction } from '../actions';
 import { unsuspendUserAction } from './actions';
-import type { DirectoryProfile } from '../../lib/directory';
+import type { DirectoryProfile } from '@/lib/directory';
 
 interface RoleOption {
   id: string;

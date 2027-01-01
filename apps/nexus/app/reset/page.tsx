@@ -8,7 +8,7 @@ import {
   classifyResetParams,
   getResetFormError,
   type ResetSearchParams,
-} from '../../lib/password-reset';
+} from '@/lib/password-reset';
 import { updatePasswordAction } from './actions';
 import { RecoveryHashHandler } from './recovery-hash-handler';
 

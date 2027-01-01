@@ -1,6 +1,6 @@
 import { shellUrl } from '@campuz360/auth';
 import { Badge, CampusFlashToasts, Logo } from '@campuz360/ui';
-import { parseLoginFeedback, type LoginSearchParams } from '../../lib/auth-feedback';
+import { parseLoginFeedback, type LoginSearchParams } from '@/lib/auth-feedback';
 import { LoginForms } from './login-forms';
 
 export default async function LoginPage({

@@ -55,6 +55,7 @@ export function makeSubmitDatabase(
     error: null,
   },
   eventResult: { error: { code: string; message?: string } | null } = { error: null },
+  approverIds: string[] = [],
 ) {
   const requestBuilder = {
     insert: vi.fn(),
@@ -64,13 +65,32 @@ export function makeSubmitDatabase(
   requestBuilder.insert.mockReturnValue(requestBuilder);
   requestBuilder.select.mockReturnValue(requestBuilder);
   const eventInsert = vi.fn().mockResolvedValue(eventResult);
+  const lookup = (table: string) => {
+    const data =
+      table === 'permissions' ? (approverIds.length ? [{ id: 'perm-1' }] : [])
+        : table === 'role_permissions' ? (approverIds.length ? [{ role_id: 'role-1' }] : [])
+          : table === 'user_roles' ? approverIds.map((user_id) => ({ user_id }))
+            : approverIds.map((id) => ({ id }));
+    const builder = { select: vi.fn(), in: vi.fn(), eq: vi.fn() };
+    builder.select.mockReturnValue(builder);
+    builder.in.mockImplementation(() => (table === 'profiles' ? builder : Promise.resolve({ data, error: null })));
+    builder.eq.mockResolvedValue({ data, error: null });
+    return builder;
+  };
+  const rpc = vi.fn().mockResolvedValue({ error: null });
+  const storageUpload = vi.fn().mockResolvedValue({ error: null });
+  const storageRemove = vi.fn().mockResolvedValue({ error: null });
+  const storageFrom = vi.fn(() => ({ upload: storageUpload, remove: storageRemove }));
   mocks.createClient.mockResolvedValue({
     from: vi.fn((table: string) =>
-      table === 'flow_requests' ? requestBuilder : { insert: eventInsert },
+      table === 'flow_requests' ? requestBuilder
+        : table === 'flow_approval_events' ? { insert: eventInsert }
+          : lookup(table),
     ),
-    rpc: vi.fn().mockResolvedValue({ error: null }),
+    storage: { from: storageFrom },
+    rpc,
   });
-  return { requestBuilder, eventInsert };
+  return { requestBuilder, eventInsert, rpc, storageUpload, storageRemove, storageFrom };
 }
 
 export function makeDecisionDatabase(

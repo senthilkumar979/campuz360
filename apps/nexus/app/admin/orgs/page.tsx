@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
-import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
-import { nexusNav } from '../../../lib/nav';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { nexusNav } from '@/lib/nav';
 import { Button, CampusFlashToasts, Card, DialogFormFooter, FormModal, Input, Label, ListPagination, ListToolbar, ModuleChrome, PageIntro, Select, listRange, parseListQuery } from '@campuz360/ui';
 import { createOrgAction } from './actions';
 import { getOrgErrorMessage, getOrgSuccessMessage } from './org-schemas';

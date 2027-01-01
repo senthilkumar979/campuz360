@@ -24,7 +24,7 @@ import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { flowNav } from '../lib/nav';
 import { requireFlowActiveUser } from '../lib/flow-actions/active-user';
 
-const STATUS_FILTERS = ['', 'pending', 'completed', 'rejected'] as const;
+const STATUS_FILTERS = ['', 'pending', 'advisor_approved', 'completed', 'rejected'] as const;
 
 export default async function FlowHome({
   searchParams,
@@ -42,7 +42,7 @@ export default async function FlowHome({
 }) {
   const user = await requireFlowActiveUser();
   const params = await searchParams;
-  const status = params.status;
+  const status = STATUS_FILTERS.find((value) => value === params.status);
   const { page, pageSize } = parseListQuery(params);
   const view = parseListView(params.view);
   const parsedSort = parseSortColumn(params.sort, FLOW_SORTS, 'created_at');

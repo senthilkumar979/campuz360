@@ -37,6 +37,7 @@ import {
   announcementAudienceLabel,
   announcementAudienceTone,
   announcementExcerpt,
+  buildAudienceSelectFilter,
 } from '../lib/announcements';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { CONNECT_NAV } from '../lib/nav';
@@ -57,15 +58,20 @@ export default async function ConnectHome({
   const dir = parseSortDir(params.dir, 'desc');
   const { from, to } = listRange(page, pageSize);
   const supabase = await createClient();
-  const [{ data: announcements, count }, permissions] = await Promise.all([
-    supabase
-      .from('connect_announcements')
-      .select('*', { count: 'exact' })
-      .order(sort, { ascending: dir === 'asc' })
-      .range(from, to),
-    getUserPermissions(user.id),
+  const permissions = await getUserPermissions(user.id);
+  const audienceFilter = buildAudienceSelectFilter(user.id, permissions);
+  let announcementsQuery = supabase
+    .from('connect_announcements')
+    .select('*', { count: 'exact' })
+    .order(sort, { ascending: dir === 'asc' })
+    .range(from, to);
+  if (audienceFilter) {
+    announcementsQuery = announcementsQuery.or(audienceFilter);
+  }
+  const [{ data: announcements, count }, inbox] = await Promise.all([
+    announcementsQuery,
+    loadCampusInboxPreview(user.id),
   ]);
-  const inbox = await loadCampusInboxPreview(user.id);
   const canAnnounce =
     permissions.includes('connect.announce') || permissions.includes('connect.admin');
   const totalCount = count ?? 0;
@@ -123,7 +129,7 @@ export default async function ConnectHome({
               >
                 <div className="space-y-1">
                   <Label htmlFor="announcement-title">Announcement title</Label>
-                  <Input id="announcement-title" name="title" required />
+                  <Input id="announcement-title" name="title" minLength={3} maxLength={120} required />
                 </div>
                 <RichTextField name="content" label="Announcement content" required maxLength={5000} />
                 <div className="space-y-1">
@@ -134,7 +140,7 @@ export default async function ConnectHome({
                     <option value="staff">Staff</option>
                   </Select>
                 </div>
-                <DialogFormFooter primary={<Button type="submit">Publish</Button>} />
+                <DialogFormFooter className="flex-wrap" primary={<Button type="submit">Publish</Button>} />
               </CampusToastForm>
             </FormDrawer>
           ) : null

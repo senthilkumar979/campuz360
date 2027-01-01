@@ -52,3 +52,13 @@ export async function userHasPermission(userId: string, permission: Permission) 
   const permissions = await getUserPermissions(userId);
   return permissions.includes(permission);
 }
+
+export {
+  PermissionDeniedError,
+  assertPermission,
+  getEffectivePermissions,
+  getPermissionPolicyVersion,
+  invalidatePermissionCache,
+  loadVerifiedActor,
+  type VerifiedActor,
+} from './resolver';

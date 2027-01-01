@@ -8,7 +8,7 @@ import {
   MAX_AVATAR_BYTES,
   isAvatarErrorCode,
   validateAvatarMetadata,
-} from '../../lib/avatar';
+} from '@/lib/avatar';
 import { uploadAvatarAction } from './actions';
 
 async function convertImageToWebp(file: File): Promise<File> {

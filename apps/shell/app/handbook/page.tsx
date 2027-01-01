@@ -1,6 +1,6 @@
 import { Badge, Card } from '@campuz360/ui';
-import { HandbookMarkdown } from '../../components/HandbookMarkdown';
-import { HANDBOOK_DOCS, readHandbookMarkdown } from '../../lib/handbook';
+import { HandbookMarkdown } from '@/components/HandbookMarkdown';
+import { HANDBOOK_DOCS, readHandbookMarkdown } from '@/lib/handbook';
 import Link from 'next/link';
 
 export default async function HandbookHomePage() {

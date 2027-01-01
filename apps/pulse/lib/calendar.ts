@@ -1,4 +1,4 @@
-import { campusDateKey } from '@campuz360/ui';
+import { campusDateKey, parseCampusInstant } from '@campuz360/ui';
 
 export interface CalendarEvent {
   id: string;
@@ -42,13 +42,36 @@ export function monthGrid(date: Date) {
   return Array.from({ length: 42 }, (_, index) => addDays(start, index));
 }
 
+export interface CalendarDayGroup {
+  dayKey: string;
+  events: CalendarEvent[];
+}
+
 export function groupEventsByDay(events: CalendarEvent[]) {
   const grouped = new Map<string, CalendarEvent[]>();
   for (const event of events) {
     const key = campusDateKey(event.starts_at);
+    if (!key) continue;
     const list = grouped.get(key) ?? [];
     list.push(event);
     grouped.set(key, list);
   }
   return grouped;
+}
+
+export function sortedEventDays(events: CalendarEvent[]): CalendarDayGroup[] {
+  const grouped = groupEventsByDay(events);
+  return Array.from(grouped.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([dayKey, dayEvents]) => ({
+      dayKey,
+      events: [...dayEvents].sort((a, b) => {
+        const aTime = parseCampusInstant(a.starts_at)?.getTime();
+        const bTime = parseCampusInstant(b.starts_at)?.getTime();
+        if (aTime !== undefined && bTime !== undefined && aTime !== bTime) {
+          return aTime - bTime;
+        }
+        return a.starts_at.localeCompare(b.starts_at);
+      }),
+    }));
 }

@@ -1,4 +1,13 @@
-import { Button, CampusDateStamp, CampusToastForm, ConfirmDelete, Input, ItemCard, RichTextView, formatCampusDateTime } from '@campuz360/ui';
+import {
+  Button,
+  CampusDateStamp,
+  CampusToastForm,
+  ConfirmDelete,
+  Input,
+  ItemCard,
+  RichTextView,
+  formatCampusDateTime,
+} from '@campuz360/ui';
 import { commentAction, deletePostAction, reportPostAction } from '../app/actions';
 import { EditPostDrawer } from './EditPostDrawer';
 
@@ -16,9 +25,17 @@ interface CommunityPostCardProps {
   post: CommunityPost;
   communityId: string;
   canEdit: boolean;
+  canDelete: boolean;
+  canComment: boolean;
 }
 
-export const CommunityPostCard = ({ post, communityId, canEdit }: CommunityPostCardProps) => (
+export const CommunityPostCard = ({
+  post,
+  communityId,
+  canEdit,
+  canDelete,
+  canComment,
+}: CommunityPostCardProps) => (
   <ItemCard
     accent="#0ea5a4"
     eyebrow={post.profiles?.display_name ?? 'Member'}
@@ -27,23 +44,34 @@ export const CommunityPostCard = ({ post, communityId, canEdit }: CommunityPostC
     actions={
       <>
         {canEdit ? (
-          <EditPostDrawer communityId={communityId} postId={post.id} title={post.title} body={post.body} />
+          <EditPostDrawer
+            communityId={communityId}
+            postId={post.id}
+            title={post.title}
+            body={post.body}
+          />
         ) : null}
-        <ConfirmDelete
-          action={deletePostAction}
-          fields={{ postId: post.id, communityId }}
-          triggerAriaLabel={`Delete ${post.title}`}
-          title="Delete post"
-          description="This removes the post from the community feed."
-          subject={post.title}
-          subjectMeta="Community post"
-          consequence="Comments on this post are removed with it. This cannot be undone."
-          confirmLabel="Delete post"
-        />
+        {canDelete ? (
+          <ConfirmDelete
+            action={deletePostAction}
+            fields={{ postId: post.id, communityId }}
+            triggerAriaLabel={`Delete ${post.title}`}
+            title="Delete post"
+            description="This removes the post from the community feed."
+            subject={post.title}
+            subjectMeta="Community post"
+            consequence="Comments on this post are removed with it. This cannot be undone."
+            confirmLabel="Delete post"
+          />
+        ) : null}
         <CampusToastForm
           action={reportPostAction}
           loading="Sending report..."
-          success={{ title: 'Report received', description: 'Moderators will review this post.', tone: 'info' }}
+          success={{
+            title: 'Report received',
+            description: 'Moderators will review this post.',
+            tone: 'info',
+          }}
           error={{ title: 'Could not send report', description: 'Please try again in a moment.' }}
         >
           <input type="hidden" name="postId" value={post.id} />
@@ -61,24 +89,38 @@ export const CommunityPostCard = ({ post, communityId, canEdit }: CommunityPostC
         <p key={comment.id} className="text-sm">
           <b>{comment.author_id.slice(0, 6)}</b>: {comment.body}
           {comment.created_at ? (
-            <span className="ml-2 text-xs text-mut">{formatCampusDateTime(comment.created_at)}</span>
+            <span className="ml-2 text-xs text-mut">
+              {formatCampusDateTime(comment.created_at)}
+            </span>
           ) : null}
         </p>
       ))}
-      <CampusToastForm
-        action={commentAction}
-        className="flex flex-col gap-2 sm:flex-row sm:items-center"
-        loading="Posting comment..."
-        success={{ title: 'Comment posted' }}
-        error={{ title: 'Could not add comment', description: 'Please try again in a moment.' }}
-      >
-        <input type="hidden" name="postId" value={post.id} />
-        <input type="hidden" name="communityId" value={communityId} />
-        <Input name="body" aria-label={`Comment on ${post.title}`} placeholder="Add a comment" required />
-        <Button type="submit" size="sm" className="w-full sm:w-auto" aria-label={`Comment on ${post.title}`}>
-          Comment
-        </Button>
-      </CampusToastForm>
+      {canComment ? (
+        <CampusToastForm
+          action={commentAction}
+          className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          loading="Posting comment..."
+          success={{ title: 'Comment posted' }}
+          error={{ title: 'Could not add comment', description: 'Please try again in a moment.' }}
+        >
+          <input type="hidden" name="postId" value={post.id} />
+          <input type="hidden" name="communityId" value={communityId} />
+          <Input
+            name="body"
+            aria-label={`Comment on ${post.title}`}
+            placeholder="Add a comment"
+            required
+          />
+          <Button
+            type="submit"
+            size="sm"
+            className="w-full sm:w-auto"
+            aria-label={`Comment on ${post.title}`}
+          >
+            Comment
+          </Button>
+        </CampusToastForm>
+      ) : null}
     </div>
   </ItemCard>
 );
