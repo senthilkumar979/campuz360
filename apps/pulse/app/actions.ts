@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { createClient, getUser, getUserPermissions, userHasPermission } from '@campuz360/auth/server';
 import { campusFail, campusOk } from '@campuz360/ui';
 import { canManageEvent } from '../lib/event-auth';
+import { fetchRegisteredCounts } from '../lib/event-counts';
 import { parsePulseEventInput } from '../lib/event-validation';
 
 const cancelRegistrationSchema = z.object({
@@ -43,9 +44,15 @@ export async function registerAction(formData: FormData) {
   if (!user) return campusFail('Sign in required');
   const eventId = String(formData.get('eventId'));
   const supabase = await createClient();
-  const { data: event } = await supabase.from('pulse_events').select('*, pulse_registrations(count)').eq('id', eventId).single();
+  const { data: event } = await supabase
+    .from('pulse_events')
+    .select('id, title, capacity')
+    .eq('id', eventId)
+    .single();
   if (!event) return campusFail('Event not found');
-  const count = event.pulse_registrations?.[0]?.count ?? 0;
+  const countResult = await fetchRegisteredCounts(supabase, [eventId]);
+  if (!countResult.ok) return campusFail('Could not register', 'Please try again in a moment.');
+  const count = countResult.counts.get(eventId) ?? 0;
   const status = count >= (event.capacity ?? 0) ? 'waitlisted' : 'registered';
   const { data: registration, error } = await supabase
     .from('pulse_registrations')
@@ -64,6 +71,18 @@ export async function registerAction(formData: FormData) {
   }
   if (error) return campusFail('Could not register', 'Please try again in a moment.');
   if (!registration) {
+    const { data: existing } = await supabase
+      .from('pulse_registrations')
+      .select('status')
+      .eq('event_id', eventId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (existing?.status === 'cancelled') {
+      return campusFail(
+        'Cannot re-register',
+        'Your previous registration was cancelled. Re-registration is not allowed for this event.',
+      );
+    }
     return campusFail('Already registered', 'You are already registered for this event.');
   }
   await supabase.rpc('create_notification', {
@@ -123,7 +142,7 @@ export async function cancelRegistrationAction(formData: FormData) {
   }
   return campusOk('Registration cancelled', {
     tone: 'info',
-    description: 'You can register again if seats remain.',
+    description: 'Your registration has been cancelled successfully. Re-registration is not allowed for this event.',
   });
 }
 

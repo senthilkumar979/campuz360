@@ -202,8 +202,24 @@ describe('EventCalendar', () => {
     const dec30Section = sections[0] ?? '';
     const dec31Section = sections[1] ?? '';
 
-    expect(dec30Section).toContain('bg-white');
+    expect(dec30Section).toContain('bg-card');
     expect(dec31Section).toContain('bg-primary/5');
     expect(dec31Section).toContain('text-primary-dark');
+  });
+
+  it('uses semantic surface and shadow tokens without hardcoded white backgrounds (PLS-06)', () => {
+    const html = renderToStaticMarkup(
+      <EventCalendar
+        view="month"
+        date={parseCalendarDate('2026-12-15')}
+        events={SAMPLE_EVENTS}
+      />,
+    );
+
+    expect(html).toContain('bg-card');
+    expect(html).toContain('shadow-sm');
+    expect(html).toContain('break-words');
+    expect(html).not.toContain('bg-white');
+    expect(html).not.toContain('rgba(15,23,42,0.55)');
   });
 });

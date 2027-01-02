@@ -19,8 +19,9 @@ import {
 } from '@campuz360/ui';
 import { CreateEventDrawer } from '../components/CreateEventDrawer';
 import { PulseEventBoard, type PulseEventRow } from '../components/PulseEventBoard';
+import { fetchRegisteredCounts } from '../lib/event-counts';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
-import { PULSE_NAV } from '../lib/nav';
+import { PULSE_COLOR, PULSE_NAV } from '../lib/nav';
 
 const PULSE_SORTS = ['title', 'starts_at', 'location', 'capacity'] as const;
 
@@ -41,7 +42,7 @@ export default async function PulseHome({
   const supabase = await createClient();
   let query = supabase
     .from('pulse_events')
-    .select('*, pulse_registrations(count)', { count: 'exact' })
+    .select('*', { count: 'exact' })
     .order(sort, { ascending: dir === 'asc' })
     .range(from, to);
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
@@ -49,6 +50,15 @@ export default async function PulseHome({
     query,
     getUserPermissions(user.id),
   ]);
+  const eventRows = (events as PulseEventRow[]) ?? [];
+  const countResult = await fetchRegisteredCounts(
+    supabase,
+    eventRows.map((event) => event.id),
+  );
+  const eventsWithCounts: PulseEventRow[] = eventRows.map((event) => ({
+    ...event,
+    pulse_registrations: [{ count: countResult.ok ? (countResult.counts.get(event.id) ?? 0) : 0 }],
+  }));
   const inbox = await loadCampusInboxPreview(user.id);
   const canOrganize =
     permissions.includes('pulse.organize') || permissions.includes('pulse.admin');
@@ -67,13 +77,13 @@ export default async function PulseHome({
     });
 
   return (
-    <ModuleChrome title="Pulse" moduleId="pulse" color="#0369a1" homeHref="/pulse" currentPath="/pulse" nav={PULSE_NAV} permissions={permissions} {...inbox}>
+    <ModuleChrome title="Pulse" moduleId="pulse" color={PULSE_COLOR} homeHref="/pulse" currentPath="/pulse" nav={PULSE_NAV} permissions={permissions} {...inbox}>
       <LandingHero
         kicker="Pulse"
         title="Events"
         description="Browse campus events, register, and join the waiting list when a session is full."
         module="pulse"
-        color="#0369a1"
+        color={PULSE_COLOR}
         aside={
           <>
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">Calendar</p>
@@ -103,7 +113,7 @@ export default async function PulseHome({
       />
       <ListToolbar action="/pulse" pageSize={pageSize} totalCount={totalCount} noun="events" hidden={{ q, view, sort, dir }} />
       <PulseEventBoard
-        events={(events as PulseEventRow[]) ?? []}
+        events={eventsWithCounts}
         view={view}
         sort={sort}
         dir={dir}

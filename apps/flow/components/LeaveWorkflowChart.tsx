@@ -6,15 +6,17 @@ interface LeaveWorkflowChartProps {
 }
 
 export const LeaveWorkflowChart = ({ steps }: LeaveWorkflowChartProps) => (
-  <div className="overflow-x-auto rounded-[28px] border border-line bg-white p-5 shadow-[0_16px_40px_-28px_rgba(15,23,42,0.55)]">
+  <div className="rounded-[28px] border border-line bg-card p-4 shadow-[0_16px_40px_-28px_rgba(15,23,42,0.55)] sm:p-5 md:overflow-x-auto">
     <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-mut">Approval flow</p>
-    <ol className="mt-4 flex min-w-[36rem] items-stretch gap-0">
+    <ol className="mt-4 flex flex-col gap-0 md:min-w-[36rem] md:flex-row md:items-stretch">
       {steps.map((step, index) => (
-        <li key={step.id} className="flex flex-1 items-center">
-          <div className="flex w-full flex-col items-center text-center">
+        <li key={step.id} className="flex flex-col items-stretch md:flex-1 md:flex-row md:items-center">
+          <div className="flex items-center gap-3 md:w-full md:flex-col md:gap-0 md:text-center">
             <StepNode state={step.state} label={step.label} />
-            <p className="mt-2 text-sm font-bold text-ink">{step.label}</p>
-            <p className="mt-0.5 max-w-[8.5rem] text-xs text-mut">{step.hint}</p>
+            <div className="min-w-0 flex-1 md:flex-initial">
+              <p className="text-sm font-bold text-ink md:mt-2">{step.label}</p>
+              <p className="mt-0.5 text-xs text-mut md:max-w-[8.5rem]">{step.hint}</p>
+            </div>
             <StepBadge state={step.state} />
           </div>
           {index < steps.length - 1 ? <StepConnector from={step.state} to={steps[index + 1]?.state ?? 'upcoming'} /> : null}
@@ -29,12 +31,12 @@ const StepNode = ({ state, label }: { state: PipelineStepState; label: string })
     state === 'current'
       ? 'ring-4 ring-primary/25 border-primary bg-primary text-white'
       : state === 'complete'
-        ? 'border-success bg-[#e3f7ec] text-success'
+        ? 'border-success bg-success/15 text-success'
         : state === 'rejected'
-          ? 'border-danger bg-[#fde8ee] text-danger'
+          ? 'border-danger bg-danger/15 text-danger'
           : state === 'skipped'
             ? 'border-line bg-bg text-mut opacity-60'
-            : 'border-line bg-white text-mut';
+            : 'border-line bg-card text-mut';
 
   return (
     <div
@@ -80,7 +82,7 @@ const StepBadge = ({ state }: { state: PipelineStepState }) => {
             : 'Waiting';
   const tone = state === 'complete' ? 'success' : state === 'rejected' ? 'accent' : state === 'current' ? 'default' : 'warn';
   return (
-    <Badge tone={tone} className="mt-2">
+    <Badge tone={tone} className="shrink-0 md:mt-2">
       {copy}
     </Badge>
   );
@@ -94,8 +96,8 @@ const StepConnector = ({ from, to }: { from: PipelineStepState; to: PipelineStep
       aria-hidden="true"
       className={
         active && !faded
-          ? 'mx-1 mb-14 h-0.5 min-w-[2.5rem] flex-1 bg-gradient-to-r from-success via-primary to-line'
-          : 'mx-1 mb-14 h-0.5 min-w-[2.5rem] flex-1 border-t-2 border-dashed border-line'
+          ? 'my-1.5 ml-6 h-5 w-0.5 bg-gradient-to-b from-success via-primary to-line md:mx-1 md:my-0 md:mb-14 md:h-0.5 md:min-w-[2.5rem] md:flex-1 md:bg-gradient-to-r'
+          : 'my-1.5 ml-6 h-5 w-0.5 border-l-2 border-dashed border-line md:mx-1 md:my-0 md:mb-14 md:h-0.5 md:w-auto md:min-w-[2.5rem] md:flex-1 md:border-l-0 md:border-t-2'
       }
     />
   );

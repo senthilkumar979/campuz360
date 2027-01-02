@@ -15,6 +15,7 @@ import { MembershipStatusBadge } from '@/components/CommunityActions';
 import { CommunityFeed } from '@/components/CommunityFeed';
 import type { CommunityPost } from '@/components/CommunityPostCard';
 import { JoinRequestsPanel, type PendingMembership } from '@/components/JoinRequestsPanel';
+import { LeaveCommunityForm } from '@/components/LeaveCommunityForm';
 import { NewPostDrawer } from '@/components/NewPostDrawer';
 import { hasModeratorAccess } from '@/lib/action-guards';
 import { loadCampusInboxPreview } from '@/lib/inbox-preview';
@@ -105,9 +106,16 @@ export default async function CommunityPage({
         kicker="Sphere"
         title={community.name}
         description="Read posts, join the conversation, and moderate membership requests."
-        actions={isActiveMember ? <NewPostDrawer communityId={id} /> : null}
+        actions={
+          isActiveMember ? (
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <LeaveCommunityForm communityId={id} communityName={community.name} />
+              <NewPostDrawer communityId={id} />
+            </div>
+          ) : null
+        }
       />
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[28px] border border-line bg-white p-5">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[28px] border border-line bg-card p-5">
         <RichTextView value={community.description} className="min-w-0 flex-1 text-mut" />
         <div className="flex flex-wrap items-center gap-2">
           <MembershipStatusBadge status={membership?.status} />

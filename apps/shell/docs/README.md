@@ -127,6 +127,13 @@ Cross-package imports in Shell must use the owning workspace package name and on
 - Keep `@/` strictly for app-local files within `apps/shell` (`apps/shell/tsconfig.json`).
 - Guarded by [`lib/workspace-exports.test.ts`](../lib/workspace-exports.test.ts). Package-level `README.md` docs live with each owning package.
 
+### Automated boundary enforcement (SHL-11)
+
+- Run locally with `pnpm --filter @campuz360/shell test` (or `pnpm test`, which also runs automatically in `.github/workflows/ci.yml`).
+- Implemented with the TypeScript AST in [`lib/import-boundaries.ts`](../lib/import-boundaries.ts) and verified by [`lib/import-boundaries.test.ts`](../lib/import-boundaries.test.ts) across all seven apps and four shared packages.
+- Fails with file, line, violating specifier, and supported alternative for app-local imports going two or more directories up (`../../` or deeper), cross-app/package relative escapes, direct `apps/` or `packages/` imports, unknown `@campuz360/*` packages, and undeclared private subpaths (including `require()`, dynamic `import()`, and `vi.mock()`).
+- Allows app-local `@/` aliases and short nearby relative imports (`./` and single `../`); use `@/` when an app-local relative import would traverse two or more parent directories (`../../` or deeper). Justified temporary exceptions belong in `IMPORT_BOUNDARY_EXCEPTIONS` in `lib/import-boundaries.ts` with a non-empty `reason`.
+
 ## Toast feedback
 
 Shell mounts the shared toaster and listens for offline → online connection toasts. Durable notices still live in Connect; Shell does not replay inbox rows as toasts.

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { campusFail, type CampusActionFail } from '@campuz360/ui';
 
-export type SphereErrorContext = 'community' | 'membership' | 'join' | 'post';
+export type SphereErrorContext = 'community' | 'membership' | 'join' | 'leave' | 'post';
 
 export type SphereDbError = { code?: string | null; message?: string | null } | null | undefined;
 
@@ -11,6 +11,7 @@ const ERROR_TITLES: Record<SphereErrorContext, string> = {
   community: 'Could not create community',
   membership: 'Could not finish community setup',
   join: 'Could not join community',
+  leave: 'Could not leave community',
   post: 'Could not publish post',
 };
 
@@ -79,6 +80,7 @@ export function mapSphereDbError(
       return campusFail(title, 'Community was created, but adding you as moderator was blocked.');
     }
     if (context === 'join') return campusFail(title, 'You do not have permission to join this community.');
+    if (context === 'leave') return campusFail(title, 'You do not have permission to leave this community.');
     return campusFail(title, 'Join this community before posting.');
   }
 

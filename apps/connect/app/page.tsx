@@ -64,11 +64,12 @@ export default async function ConnectHome({
     .from('connect_announcements')
     .select('*', { count: 'exact' })
     .order(sort, { ascending: dir === 'asc' })
+    .order('id', { ascending: dir === 'asc' })
     .range(from, to);
   if (audienceFilter) {
     announcementsQuery = announcementsQuery.or(audienceFilter);
   }
-  const [{ data: announcements, count }, inbox] = await Promise.all([
+  const [{ data: announcements, count, error: announcementsError }, inbox] = await Promise.all([
     announcementsQuery,
     loadCampusInboxPreview(user.id),
   ]);
@@ -76,8 +77,8 @@ export default async function ConnectHome({
     permissions.includes('connect.announce') || permissions.includes('connect.admin');
   const totalCount = count ?? 0;
   const totalPages = listTotalPages(totalCount, pageSize);
-  if (totalCount > 0 && page > totalPages) {
-    redirect(buildQueryHref('/connect', { pageSize, page: totalPages, view, sort, dir }));
+  if (!announcementsError && totalCount > 0 && page > totalPages) {
+    redirect(buildQueryHref('/', { pageSize, page: totalPages, view, sort, dir }));
   }
   const listParams = { pageSize, view, sort, dir };
   const sortHref = (column: (typeof CONNECT_SORTS)[number], fallback: 'asc' | 'desc') =>
@@ -146,14 +147,21 @@ export default async function ConnectHome({
           ) : null
         }
       />
-      <ListToolbar
-        action="/connect"
-        pageSize={pageSize}
-        totalCount={totalCount}
-        noun="notices"
-        hidden={{ view, sort, dir }}
-      />
-      {!announcements?.length ? (
+      {!announcementsError ? (
+        <ListToolbar
+          action="/connect"
+          pageSize={pageSize}
+          totalCount={totalCount}
+          noun="notices"
+          hidden={{ view, sort, dir }}
+        />
+      ) : null}
+      {announcementsError ? (
+        <EmptyState
+          title="Could not load announcements"
+          description="Please refresh or try again in a moment."
+        />
+      ) : !announcements?.length ? (
         <EmptyState title="No announcements yet" description="New campus notices will appear here." />
       ) : view === 'cards' ? (
         <div className="space-y-3">
@@ -205,7 +213,9 @@ export default async function ConnectHome({
           }))}
         />
       )}
-      <ListPagination pathname="/connect" page={page} pageSize={pageSize} totalCount={totalCount} params={listParams} noun="notices" />
+      {!announcementsError ? (
+        <ListPagination pathname="/connect" page={page} pageSize={pageSize} totalCount={totalCount} params={listParams} noun="notices" />
+      ) : null}
     </ModuleChrome>
   );
 }

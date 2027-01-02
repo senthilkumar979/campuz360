@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACTIVE_REGISTRATION_STATUSES,
   eventExcerpt,
   eventFillPercent,
   eventIsFull,
+  eventRegisteredCount,
   eventSeatsLeft,
   eventStatus,
   eventStatusLabel,
@@ -28,5 +30,13 @@ describe('event display helpers', () => {
     expect(eventStatus('2026-12-27T10:00:00.000Z', '2026-12-27T14:00:00.000Z', 2, 10, now)).toBe('live');
     expect(eventStatus('2026-12-26T10:00:00.000Z', '2026-12-26T12:00:00.000Z', 2, 10, now)).toBe('ended');
     expect(eventStatusLabel('live')).toBe('Happening now');
+  });
+
+  it('extracts active registered count and counts only registered rows', () => {
+    expect(ACTIVE_REGISTRATION_STATUSES).toEqual(['registered']);
+    expect(eventRegisteredCount({ pulse_registrations: [{ count: 4 }] })).toBe(4);
+    expect(eventRegisteredCount({ pulse_registrations: [] })).toBe(0);
+    expect(eventRegisteredCount({})).toBe(0);
+    expect(eventRegisteredCount(null)).toBe(0);
   });
 });

@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
+import { MODULES } from '@campuz360/contracts';
 import { Button, CampusToastForm, Input, Label } from '@campuz360/ui';
 import { updatePostAction } from '../app/actions';
 import { PrefillRichTextField } from './PrefillRichTextField';
+
+const SPHERE_ACCENT = MODULES.find((module) => module.id === 'sphere')!.color;
 
 interface EditPostDrawerProps {
   communityId: string;
@@ -42,10 +45,10 @@ export const EditPostDrawer = ({ communityId, postId, title, body }: EditPostDra
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="absolute inset-y-0 right-0 flex w-[min(100vw,34rem)] flex-col border-l border-line bg-white shadow-2xl"
+            className="absolute inset-y-0 right-0 flex w-[min(100vw,34rem)] flex-col border-l border-line bg-card shadow-2xl"
           >
-            <header className="relative shrink-0 overflow-hidden border-b border-white/10 bg-[linear-gradient(135deg,#0f172a_0%,#12344a_52%,#0a6f92_100%)] px-6 py-5">
-              <div className="relative mb-3 h-1 w-12 rounded-full bg-primary" />
+            <header className="relative shrink-0 overflow-hidden border-b border-white/10 bg-ink px-6 py-5">
+              <div className="relative mb-3 h-1 w-12 rounded-full" style={{ backgroundColor: SPHERE_ACCENT }} />
               <div className="relative flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <h2 id={titleId} className="text-xl font-extrabold tracking-tight text-white">
@@ -86,11 +89,11 @@ export const EditPostDrawer = ({ communityId, postId, title, body }: EditPostDra
                   maxLength={5000}
                   placeholder="Share an update"
                 />
-                <div className="-mx-6 -mb-5 mt-6 flex items-center justify-between gap-3 border-t border-line bg-bg/50 px-6 py-4">
-                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                <div className="-mx-6 -mb-5 mt-6 flex flex-col-reverse items-stretch gap-2 border-t border-line bg-bg/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit">Save post</Button>
+                  <Button type="submit" className="w-full sm:w-auto">Save post</Button>
                 </div>
               </CampusToastForm>
             </div>

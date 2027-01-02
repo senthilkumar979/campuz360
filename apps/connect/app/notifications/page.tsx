@@ -3,6 +3,7 @@ import { createClient, getUser, getUserPermissions } from '@campuz360/auth/serve
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Button,
+  EmptyState,
   ListPagination,
   ListToolbar,
   ListViewBar,
@@ -54,12 +55,13 @@ export default async function InboxPage({
     .select('*', { count: 'exact' })
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(from, to);
   if (status === 'unread') query = query.eq('is_read', false);
   if (status === 'read') query = query.eq('is_read', true);
   if (category !== 'all') query = query.eq('category', category);
 
-  const [{ data: items, count }, unreadResult] = await Promise.all([
+  const [{ data: items, count, error: notificationsError }, unreadResult] = await Promise.all([
     query,
     supabase
       .from('connect_notifications')
@@ -72,7 +74,7 @@ export default async function InboxPage({
   const unreadCount = unreadResult.count ?? 0;
   const totalPages = listTotalPages(totalCount, pageSize);
   const listParams = inboxListParams({ pageSize, status, category, view });
-  if (totalCount > 0 && page > totalPages) {
+  if (!notificationsError && totalCount > 0 && page > totalPages) {
     redirect(buildQueryHref('/notifications', { ...listParams, page: totalPages }));
   }
   const permissions = await getUserPermissions(user.id);
@@ -107,18 +109,25 @@ export default async function InboxPage({
         {unreadCount ? <MarkAllReadButton /> : null}
       </div>
       <ListViewBar pathname="/connect/notifications" view={view} params={listParams} label="Notifications view" />
-      <ListToolbar
-        action="/connect/notifications"
-        pageSize={pageSize}
-        totalCount={totalCount}
-        noun="notifications"
-        hidden={{
-          view: view === 'cards' ? 'cards' : undefined,
-          status: status === 'all' ? undefined : status,
-          category: category === 'all' ? undefined : category,
-        }}
-      />
-      {!notifications.length ? (
+      {!notificationsError ? (
+        <ListToolbar
+          action="/connect/notifications"
+          pageSize={pageSize}
+          totalCount={totalCount}
+          noun="notifications"
+          hidden={{
+            view: view === 'cards' ? 'cards' : undefined,
+            status: status === 'all' ? undefined : status,
+            category: category === 'all' ? undefined : category,
+          }}
+        />
+      ) : null}
+      {notificationsError ? (
+        <EmptyState
+          title="Could not load notifications"
+          description="Please refresh or try again in a moment."
+        />
+      ) : !notifications.length ? (
         <div className="rounded-2xl border border-dashed border-line bg-card px-6 py-10 text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary-dark">
             <InboxIcon />
@@ -141,14 +150,16 @@ export default async function InboxPage({
       ) : (
         <NotificationTable items={notifications} />
       )}
-      <ListPagination
-        pathname="/connect/notifications"
-        page={page}
-        pageSize={pageSize}
-        totalCount={totalCount}
-        params={listParams}
-        noun="notifications"
-      />
+      {!notificationsError ? (
+        <ListPagination
+          pathname="/connect/notifications"
+          page={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          params={listParams}
+          noun="notifications"
+        />
+      ) : null}
     </ModuleChrome>
   );
 }

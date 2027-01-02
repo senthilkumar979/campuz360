@@ -23,7 +23,7 @@ export const ApprovalTimeline = ({ events }: ApprovalTimelineProps) => (
       {events.map((event) => (
         <li key={event.id} className="relative">
           <span
-            className={`absolute -left-[1.62rem] flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white ${actionRing(event.action)}`}
+            className={`absolute -left-[1.62rem] flex h-8 w-8 items-center justify-center rounded-full border-2 bg-card ${actionRing(event.action)}`}
             aria-hidden="true"
           >
             <ActionIcon action={event.action} />
@@ -34,8 +34,8 @@ export const ApprovalTimeline = ({ events }: ApprovalTimelineProps) => (
               <Badge>{event.stage}</Badge>
               <span className="text-xs text-mut">{formatCampusDateTime(event.created_at)}</span>
             </div>
-            <p className="mt-1 text-sm text-mut">{event.profiles?.display_name ?? 'Unknown actor'}</p>
-            {event.comment ? <p className="mt-2 text-sm text-ink">{event.comment}</p> : null}
+            <p className="mt-1 break-words text-sm text-mut">{event.profiles?.display_name ?? 'Unknown actor'}</p>
+            {event.comment ? <p className="mt-2 break-words text-sm text-ink">{event.comment}</p> : null}
           </Card>
         </li>
       ))}

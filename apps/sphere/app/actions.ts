@@ -1,6 +1,7 @@
 'use server';
 
 import { createCommunity, createPost, joinCommunity } from '../lib/sphere-mutations';
+import { leaveCommunity } from '../lib/sphere-membership';
 import {
   commentOnPost,
   decideJoin,
@@ -15,6 +16,10 @@ export async function createCommunityAction(formData: FormData) {
 
 export async function joinCommunityAction(formData: FormData) {
   return joinCommunity(formData);
+}
+
+export async function leaveCommunityAction(formData: FormData) {
+  return leaveCommunity(formData);
 }
 
 export async function decideJoinAction(formData: FormData) {

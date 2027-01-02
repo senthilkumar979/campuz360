@@ -14,6 +14,7 @@ Campuz360 is a Shell-hosted vertical MFE platform on shared Supabase. **Residenc
 | Concern | Location |
 | --- | --- |
 | My room, allocations, admin inventory | [`app/page.tsx`](../app/page.tsx) |
+| Room-change requests | [`app/change-requests/page.tsx`](../app/change-requests/page.tsx) |
 | Maintenance tickets | [`app/maintenance/page.tsx`](../app/maintenance/page.tsx) |
 | Schema + RLS | `supabase/migrations/*residence_housing*` |
 
@@ -21,7 +22,8 @@ Campuz360 is a Shell-hosted vertical MFE platform on shared Supabase. **Residenc
 
 | Path | Purpose |
 | --- | --- |
-| `/residence` | Housing landing with campus sidebar, module hero, my room, and dated building alerts. Room-change, add building, announce, and room management forms open from their buttons |
+| `/residence` | Housing landing with campus sidebar, module hero, my room, recent own room-change requests, and dated building alerts. Room-change, add building, announce, and room management forms open from their buttons |
+| `/residence/change-requests` | Resident room-change request history and statuses (`pending`, `approved`, `rejected`), scoped to own requests; admins filter and approve/reject pending requests |
 | `/residence/maintenance` | Ticket list with reported or closed dates; **Report issue** opens a drawer with a rich-text description; staff close/update tickets |
 
 ## Data model (`residence_*`)

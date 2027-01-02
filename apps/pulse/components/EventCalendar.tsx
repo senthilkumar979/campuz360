@@ -49,9 +49,9 @@ export const EventCalendar = ({ view, date, events }: EventCalendarProps) => {
           agendaGroups.map((group) => (
             <section
               key={group.dayKey}
-              className={`rounded-2xl border border-line p-4 ${group.dayKey === todayKey ? 'bg-primary/5' : 'bg-white'}`}
+              className={`rounded-2xl border border-line p-4 ${group.dayKey === todayKey ? 'bg-primary/5' : 'bg-card'}`}
             >
-              <h2 className={`text-sm font-extrabold ${group.dayKey === todayKey ? 'text-primary-dark' : 'text-ink'}`}>
+              <h2 className={`break-words text-sm font-extrabold ${group.dayKey === todayKey ? 'text-primary-dark' : 'text-ink'}`}>
                 {formatCampusDate(group.dayKey)}
               </h2>
               <ul className="mt-3 space-y-2">
@@ -59,7 +59,7 @@ export const EventCalendar = ({ view, date, events }: EventCalendarProps) => {
                   <li key={event.id}>
                     <a
                       href={`/pulse/events/${event.id}`}
-                      className="block rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark hover:bg-primary/20"
+                      className="block break-words rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark hover:bg-primary/20"
                     >
                       <span className="mr-2 text-xs text-mut">{formatCampusTime(event.starts_at)}</span>
                       <span>{event.title}</span>
@@ -71,7 +71,7 @@ export const EventCalendar = ({ view, date, events }: EventCalendarProps) => {
           ))
         )}
       </div>
-      <div className="hidden overflow-hidden rounded-[28px] border border-line bg-white shadow-[0_16px_40px_-28px_rgba(15,23,42,0.55)] md:block">
+      <div className="hidden overflow-hidden rounded-[28px] border border-line bg-card shadow-sm md:block">
         <div className="grid grid-cols-7 border-b border-line bg-bg">
           {WEEKDAYS.map((label) => (
             <div key={label} className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-mut">
@@ -87,7 +87,7 @@ export const EventCalendar = ({ view, date, events }: EventCalendarProps) => {
             return (
               <div
                 key={key}
-                className={`min-h-28 border-b border-r border-line p-2 ${inMonth ? 'bg-white' : 'bg-bg/70'} ${key === todayKey ? 'bg-primary/5' : ''}`}
+                className={`min-h-28 border-b border-r border-line p-2 ${inMonth ? 'bg-card' : 'bg-bg/70'} ${key === todayKey ? 'bg-primary/5' : ''}`}
               >
                 <p className={`text-xs font-bold ${key === todayKey ? 'text-primary-dark' : 'text-ink'}`}>{day.getDate()}</p>
                 <ul className="mt-2 space-y-1">

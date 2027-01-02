@@ -111,5 +111,21 @@ describe('mapSphereDbError', () => {
       title: 'Could not publish post',
       description: 'Please try again in a moment.',
     });
+    expect(mapSphereDbError('leave', { code: '42501' })).toEqual({
+      ok: false,
+      title: 'Could not leave community',
+      description: 'You do not have permission to leave this community.',
+    });
+    expect(
+      mapSphereDbError('leave', {
+        code: '42501',
+        message: 'permission denied for table sphere_memberships',
+      }),
+    ).toEqual({
+      ok: false,
+      title: 'Could not leave community',
+      description:
+        'Database access is not configured for this action. Please contact an administrator.',
+    });
   });
 });

@@ -100,8 +100,14 @@ export default async function SphereHome({
         view={view}
         params={listParams}
         label="Communities view"
+        className="items-stretch sm:items-center"
         leading={
-          <Search label="Search communities" placeholder="Search communities" defaultValue={q}>
+          <Search
+            label="Search communities"
+            placeholder="Search communities"
+            defaultValue={q}
+            className="w-full sm:w-auto"
+          >
             <input type="hidden" name="pageSize" value={String(pageSize)} />
             {view === 'cards' ? <input type="hidden" name="view" value="cards" /> : null}
             <input type="hidden" name="sort" value={sort} />

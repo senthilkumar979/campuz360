@@ -30,6 +30,8 @@ import { createBuildingAction, roomChangeAction } from './actions';
 import { AlertTitleCell } from '../components/AlertTitleCell';
 import { BuildingCard } from '../components/BuildingCard';
 import { BuildingNameCell } from '../components/BuildingNameCell';
+import { ChangeRequestItemCard } from '../components/ChangeRequestItemCard';
+import { loadChangeRequests } from '../lib/change-requests-data';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { RESIDENCE_NAV } from '../lib/nav';
 
@@ -69,6 +71,7 @@ export default async function ResidenceHome({
     { data: myAlloc },
     { data: profiles },
     { data: announcements, count: alertCount },
+    myChangeRequests,
   ] = await Promise.all([
     getUserPermissions(user.id),
     supabase
@@ -88,6 +91,13 @@ export default async function ResidenceHome({
       .select('*', { count: 'exact' })
       .order(alertSort, { ascending: alertDir === 'asc' })
       .range(alertRange.from, alertRange.to),
+    loadChangeRequests(supabase, {
+      userId: user.id,
+      isAdmin: false,
+      statusFilter: 'all',
+      from: 0,
+      to: 4,
+    }),
   ]);
   const isAdmin = permissions.includes('residence.admin');
   const totalCount = count ?? 0;
@@ -183,6 +193,34 @@ export default async function ResidenceHome({
           </>
         }
       />
+      {myChangeRequests.hasError || myChangeRequests.requests.length > 0 ? (
+        <section className="mb-6">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-xl font-extrabold tracking-tight">My room-change requests</h2>
+            {!myChangeRequests.hasError ? (
+              <a href="/residence/change-requests" className="text-sm font-semibold text-blue">
+                View all ({myChangeRequests.totalCount})
+              </a>
+            ) : null}
+          </div>
+          {myChangeRequests.hasError ? (
+            <p className="text-sm text-danger" role="alert">
+              Could not load your room-change requests. Please refresh or open Room changes.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {myChangeRequests.requests.map((request) => (
+                <ChangeRequestItemCard
+                  key={request.id}
+                  request={request}
+                  eyebrow="My request"
+                  title="Your request"
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
       {(announcements ?? []).length || alertTotal > 0 || isAdmin ? (
         <ListViewBar
           pathname="/residence"

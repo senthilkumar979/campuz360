@@ -46,7 +46,7 @@ export function LeaveRequestFormFields({
           value={leaveType}
           aria-invalid={feedbackCode === 'invalid_leave_type' || undefined}
           onChange={(event) => onLeaveTypeChange(event.target.value)}
-          className="flex h-10 w-full rounded-xl border border-line/80 bg-white px-3 py-2 text-sm text-ink transition focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+          className="flex h-10 w-full rounded-xl border border-line/80 bg-card px-3 py-2 text-sm text-ink transition focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
         >
           <option value="">Select a leave type</option>
           {LEAVE_TYPE_OPTIONS.map((option) => (

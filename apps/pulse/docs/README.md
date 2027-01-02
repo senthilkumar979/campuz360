@@ -35,6 +35,8 @@ Shell global search includes `pulse_events` for users with `pulse.access`.
 | `pulse_events` | Title, description, schedule, location, capacity |
 | `pulse_registrations` | Attendee / waitlist / attendance flags |
 
+Capacity counts include only `status = 'registered'` rows as active reservations. `attended` is historical and does not consume current capacity; `cancelled` and `waitlisted` rows do not consume seats.
+
 ## Permissions
 
 | Key | Meaning |
