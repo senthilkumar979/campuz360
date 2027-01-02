@@ -225,3 +225,62 @@ html:not([data-campus-sidebar-ready]) aside[data-campus-sidebar] {
     display: block;
   }
 }
+
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ink: #f1f5f9;
+    --color-bg: #0b1220;
+    --color-card: #111c2e;
+    --color-mut: #94a3b8;
+    --color-line: #243247;
+    --color-primary-dark: #33c2f1;
+    --color-blue: #33c2f1;
+  }
+
+  .bg-white,
+  .hover\:bg-white:hover {
+    background-color: var(--color-card);
+  }
+
+  .bg-white\/85 {
+    background-color: rgb(17 28 46 / 0.85);
+  }
+
+  .bg-white\/90 {
+    background-color: rgb(17 28 46 / 0.9);
+  }
+
+  .bg-ink {
+    background-color: #0f172a;
+  }
+
+  .bg-ink\/35 {
+    background-color: rgb(15 23 42 / 0.35);
+  }
+
+  .bg-ink\/45,
+  .backdrop\:bg-ink\/45::backdrop {
+    background-color: rgb(15 23 42 / 0.45);
+  }
+
+  .gooey-wrapper {
+    --gooey-fill: #111c2e;
+    --gooey-border: #243247;
+    --gooey-title-default: #f1f5f9;
+    --gooey-title-text: #f1f5f9;
+    --gooey-title-loading: #f1f5f9;
+    --gooey-title-info: #33c2f1;
+    --gooey-description: #94a3b8;
+    --gooey-timestamp: #94a3b8;
+    --gooey-close-fg: #f1f5f9;
+    --gooey-progress-track: #243247;
+    --gooey-progress-default: #94a3b8;
+    --gooey-progress-info: #33c2f1;
+    --gooey-action-default-bg: #0b1220;
+    --gooey-action-default-fg: #f1f5f9;
+  }
+}

@@ -1,3 +1,4 @@
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Logo } from './Logo';
 import { CampusModuleIcon, type CampusModuleId } from './CampusModuleIcon';
 import { CampusNavIcon } from './CampusNavIcon';
@@ -70,19 +71,19 @@ export const ModuleChromeHeader = ({
       >
         <CampusNavIcon name={collapsed ? 'expand' : 'collapse'} />
       </button>
-      <a href={homeHref} className="flex min-w-0 shrink-0 items-center gap-3 text-ink">
+      <a href={homeHref} className="flex min-w-0 flex-1 items-center gap-2.5 text-ink lg:flex-none lg:shrink-0 lg:gap-3">
         <Logo size={32} />
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-bg text-ink">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-bg text-ink lg:h-10 lg:w-10">
           {moduleId ? <CampusModuleIcon name={moduleId} className="h-5 w-5" /> : emoji}
         </span>
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1 lg:flex-initial">
           <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-mut">
             Campuz360
           </span>
-          <span className="block truncate text-base font-extrabold tracking-tight">{title}</span>
+          <span className="block truncate text-sm font-extrabold tracking-tight sm:text-base">{title}</span>
         </span>
       </a>
-      <nav className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">
+      <nav className="hidden min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 lg:flex">
         <a
           href={platformHref}
           aria-current={homeCurrent ? 'page' : undefined}
@@ -105,6 +106,57 @@ export const ModuleChromeHeader = ({
         })}
       </nav>
       <CampusNotifications unreadCount={unreadCount} notifications={notifications} signedIn={signedIn} />
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <button
+            type="button"
+            aria-label="Open module menu"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-bg text-ink hover:border-primary lg:hidden"
+          >
+            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" strokeLinecap="round" />
+            </svg>
+          </button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            side="bottom"
+            align="end"
+            sideOffset={8}
+            className="z-40 min-w-[11rem] rounded-2xl border border-line bg-card p-1.5 shadow-lg lg:hidden"
+          >
+            <DropdownMenu.Item asChild>
+              <a
+                href={platformHref}
+                aria-current={homeCurrent ? 'page' : undefined}
+                className={cn(
+                  'block rounded-xl px-3 py-2 text-sm font-semibold outline-none transition focus:bg-bg',
+                  homeCurrent ? 'bg-ink text-white' : 'text-mut hover:bg-bg hover:text-ink',
+                )}
+              >
+                Home
+              </a>
+            </DropdownMenu.Item>
+            {nav.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <DropdownMenu.Item key={`${item.href}-${item.label}`} asChild>
+                  <a
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'block rounded-xl px-3 py-2 text-sm font-semibold outline-none transition focus:bg-bg',
+                      active ? 'bg-ink text-white' : 'text-mut hover:bg-bg hover:text-ink',
+                    )}
+                  >
+                    {item.label}
+                  </a>
+                </DropdownMenu.Item>
+              );
+            })}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
     </div>
     <div className="h-0.5" style={{ background: color }} aria-hidden="true" />
   </header>
