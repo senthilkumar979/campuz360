@@ -28,6 +28,20 @@ export function sanitizeSearchFilterTerm(query: string): string {
   return query.replace(/[,()*]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+export async function isUserProfileActive(
+  supabase: ShellSearchClient,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('is_active')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error || !data) return false;
+  return data.is_active === true;
+}
+
 export async function searchPermittedModules(
   supabase: ShellSearchClient,
   rawQuery: string,

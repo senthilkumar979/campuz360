@@ -90,6 +90,9 @@ Shell proxies module prefixes to remote origins (local ports by default):
 
 Canonical platform docs live in repo [`docs/`](/handbook). Module self-docs live in each `apps/<mfe>/docs/`.
 
+> [!NOTE] Lightweight layout & notification bell
+> `/handbook` intentionally retains its lightweight layout (`app/handbook/layout.tsx`) without `ShellLayout` or the unread-notification query so static documentation stays fast and decoupled from session state. The notification bell appears on Home (`/`) and Search (`/search`) only.
+
 ```bash
 pnpm handbook:sync   # copies platform + module docs into Shell content/
 ```
@@ -105,6 +108,25 @@ Browse in-app at `/handbook`. Handbook keeps its own lightweight layout and the 
 | `@campuz360/contracts` | `MODULES` catalog |
 | `@localix-ai/flowdown` | Handbook Markdown rendering |
 
+## Workspace package imports
+
+Cross-package imports in Shell must use the owning workspace package name and one of its declared public entry points (no wildcards, no `src/` subpaths, and no `../../../` traversal into `packages/*` or other `apps/*`):
+
+| Package | Supported public entry points | Boundary |
+| --- | --- | --- |
+| `@campuz360/auth` | `@campuz360/auth` | Isomorphic env/URL helpers + `Permission` type |
+| `@campuz360/auth` | `@campuz360/auth/server` | Server-only (`next/headers`) |
+| `@campuz360/auth` | `@campuz360/auth/client` | Client-only (`'use client'`) |
+| `@campuz360/auth` | `@campuz360/auth/middleware` | Next.js middleware session refresh |
+| `@campuz360/ui` | `@campuz360/ui`, `@campuz360/ui/globals.css` | Shared UI components, hooks, styles |
+| `@campuz360/contracts` | `@campuz360/contracts` | Shared schemas, `MODULES`, `PERMISSIONS` |
+| `@campuz360/config` | `tsconfig.base.json`, `tsconfig.next.json`, `tailwind-preset.css` | Build/style config |
+
+- **Allowed:** `import { getUser } from '@campuz360/auth/server'`, `import { shellUrl } from '@campuz360/auth'`, `import { Button } from '@campuz360/ui'`, `import { MODULES } from '@campuz360/contracts'`.
+- **Disallowed:** `@campuz360/auth/src/server`, `@campuz360/ui/src/lib/cn`, `../../../packages/ui/src`, `../../nexus/lib/...`, or another app's `@/` alias.
+- Keep `@/` strictly for app-local files within `apps/shell` (`apps/shell/tsconfig.json`).
+- Guarded by [`lib/workspace-exports.test.ts`](../lib/workspace-exports.test.ts). Package-level `README.md` docs live with each owning package.
+
 ## Toast feedback
 
 Shell mounts the shared toaster and listens for offline → online connection toasts. Durable notices still live in Connect; Shell does not replay inbox rows as toasts.
@@ -116,9 +138,29 @@ Shell mounts the shared toaster and listens for offline → online connection to
 > - Do not import React pages from other apps
 > - Do not put `service_role` or secrets in `NEXT_PUBLIC_*`
 
+## Import alias (`@/`)
+
+`apps/shell/tsconfig.json` maps `@/*` to `./*` (the `apps/shell/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { ShellLayout } from '@/components/ShellLayout';`
+  - `import { readHandbookMarkdown } from '@/lib/handbook';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer (for example `./handbook.css` and `../lib/shell-nav`).
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing server-only / client-only module boundaries when migrating imports.
+
+## Mobile auth & API contract
+
+Platform contract for future native clients (documentation only — no mobile app, API endpoints, or auth-provider changes):
+
+- [Mobile auth & API contract](./mobile-auth-contract.md) — hybrid decision, session lifecycle, storage, suspension, web coexistence, and open decisions
+- [Mobile API & RLS authorization matrix](./mobile-api-matrix.md) — direct vs server-side table/RPC matrix and verified RLS/config gaps
+- [Mobile error & test-scenario contract](./mobile-error-contract.md) — stable error codes and scenario review matrix
+
 ## Related reading
 
 - [Architecture](/handbook/architecture)
 - [MFE boundaries](/handbook/boundaries)
 - [Feature backlog map](/handbook/backlog)
+- [Incremental data update and pagination contract](./incremental-pagination-contract.md)
 - Sibling modules: [Nexus](/handbook/module-nexus), [Flow](/handbook/module-flow), [Connect](/handbook/module-connect)

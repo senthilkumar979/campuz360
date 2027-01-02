@@ -8,8 +8,6 @@ vi.stubGlobal('React', React);
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
-  getActiveUser: vi.fn(),
-  isUserActive: vi.fn(),
   getUserPermissions: vi.fn(),
   userHasPermission: vi.fn(),
   createClient: vi.fn(),
@@ -24,8 +22,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@campuz360/auth/server', () => ({
   getUser: mocks.getUser,
-  getActiveUser: mocks.getActiveUser,
-  isUserActive: mocks.isUserActive,
   getUserPermissions: mocks.getUserPermissions,
   userHasPermission: mocks.userHasPermission,
   createClient: mocks.createClient,
@@ -97,6 +93,19 @@ function createSupabaseStub() {
           }),
         };
       }
+      if (table === 'campus_memberships') {
+        return {
+          select: () => ({
+            eq: () => ({
+              is: () => ({
+                order: () => ({
+                  limit: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
       if (table === 'org_units') {
         return { select: () => ({ order: () => Promise.resolve({ data: [] }) }) };
       }
@@ -127,18 +136,6 @@ function createSupabaseStub() {
               }),
             };
           },
-        };
-      }
-      if (table === 'profiles') {
-        return {
-          select: (cols?: string) => ({
-            eq: () =>
-              cols === 'is_active'
-                ? { maybeSingle: () => Promise.resolve({ data: { is_active: true }, error: null }) }
-                : Promise.resolve({ count: 3 }),
-            order: () => ({ limit: () => Promise.resolve({ data: [] }) }),
-            in: () => Promise.resolve({ data: [] }),
-          }),
         };
       }
       return {
@@ -187,8 +184,6 @@ describe('Nexus authentication and admin authorization guards', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getUser.mockResolvedValue({ id: TEST_IDS.user, email: 'test-user@example.invalid' });
-    mocks.getActiveUser.mockResolvedValue({ id: TEST_IDS.user, email: 'test-user@example.invalid' });
-    mocks.isUserActive.mockResolvedValue(true);
     mocks.getUserPermissions.mockResolvedValue([] as Permission[]);
     mocks.userHasPermission.mockResolvedValue(false);
     mocks.createClient.mockResolvedValue(supabaseStub);
@@ -198,6 +193,7 @@ describe('Nexus authentication and admin authorization guards', () => {
 
   it('redirects signed-out users to /login from /nexus and all admin pages', async () => {
     mocks.getUser.mockResolvedValue(null);
+    mocks.requireAdminCapability.mockResolvedValue({ ok: false, status: 401, error: 'Auth required' });
     await expectPageRedirect(NexusHome({ searchParams: Promise.resolve({}) }), '/login');
     await expectPageRedirect(RolesPage({ searchParams: Promise.resolve({}) }), '/login');
     await expectPageRedirect(OrgsPage({ searchParams: Promise.resolve({}) }), '/login');
@@ -215,9 +211,11 @@ describe('Nexus authentication and admin authorization guards', () => {
     expect(homeHrefs).not.toContain('/nexus/admin/orgs');
     expect(homeHrefs).not.toContain('/nexus/admin/administrators');
     expect(homeHrefs).not.toContain('/nexus/admin/audit');
+    mocks.createClient.mockClear();
     await expectPageRedirect(RolesPage({ searchParams: Promise.resolve({}) }), '/');
     await expectPageRedirect(OrgsPage({ searchParams: Promise.resolve({}) }), '/');
     await expectPageRedirect(AuditPage({ searchParams: Promise.resolve({}) }), '/');
+    expect(mocks.createClient).not.toHaveBeenCalled();
   });
 
   it('exposes no module links or admin nav when a suspended user has empty permissions', async () => {

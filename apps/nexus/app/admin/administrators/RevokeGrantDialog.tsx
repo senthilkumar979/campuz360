@@ -1,5 +1,5 @@
 import { Button, DialogFormFooter, FormModal, Input, Label } from '@campuz360/ui';
-import { formatAdminCapability } from '../../../lib/admin-grants';
+import { formatAdminCapability } from '@/lib/admin-grants';
 import { revokeAdminCapabilityAction } from './actions';
 
 interface RevokeGrantDialogProps {

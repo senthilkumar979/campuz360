@@ -20,7 +20,9 @@ These rules apply to every student team and every AI-assisted change.
 - Keep component/hook files under ~150 lines
 - Early returns for auth and validation
 - Form Server Actions return `void` (`Promise<void>`)
-- Use `packages/auth` — no second Supabase client helper per app
+- Use `@campuz360/auth/server` or `@campuz360/auth/client` — no second Supabase client helper per app
+- Import shared packages only via their documented public entry points (`packages/*/README.md`), never via `src/` subpaths or cross-workspace relative paths
+- Keep `@/` strictly for app-local files inside each `apps/<mfe>/` (see [`mfe-boundaries.md`](./mfe-boundaries.md#workspace-import-conventions))
 
 ## Git & PR workflow
 

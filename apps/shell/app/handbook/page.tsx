@@ -1,6 +1,6 @@
 import { Badge, Card } from '@campuz360/ui';
-import { HandbookMarkdown } from '../../components/HandbookMarkdown';
-import { HANDBOOK_DOCS, readHandbookMarkdown } from '../../lib/handbook';
+import { HandbookMarkdown } from '@/components/HandbookMarkdown';
+import { HANDBOOK_DOCS, readHandbookMarkdown } from '@/lib/handbook';
 import Link from 'next/link';
 
 export default async function HandbookHomePage() {
@@ -14,6 +14,18 @@ export default async function HandbookHomePage() {
         <p className="mt-3 max-w-2xl text-[#b6d4e2]">
           Architecture, boundaries, design, security, and AI-agent rules — rendered with Flowdown
           so callouts, steps, and tabs stay readable.
+        </p>
+        <p className="mt-3 max-w-2xl text-[#b6d4e2]">
+          Note: the handbook uses a lightweight static layout without session chrome. The
+          notification bell is available on{' '}
+          <Link href="/" className="font-semibold text-white underline">
+            Home
+          </Link>{' '}
+          and{' '}
+          <Link href="/search" className="font-semibold text-white underline">
+            Search
+          </Link>{' '}
+          only.
         </p>
       </header>
 

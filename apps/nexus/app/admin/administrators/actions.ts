@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { campusDateTimeLocalToZoneIso } from '@campuz360/ui';
-import { grantAdminSchema, revokeAdminSchema } from '../../../lib/admin-grants';
-import { mapAdminRpcError, requireAdminCapability } from '../../../lib/admin-grants-server';
+import { grantAdminSchema, revokeAdminSchema } from '@/lib/admin-grants';
+import { mapAdminRpcError, requireAdminCapability } from '@/lib/admin-grants-server';
 
 const ADMINS_PATH = '/admin/administrators';
 const ADMINS_REVALIDATE_PATH = '/nexus/admin/administrators';

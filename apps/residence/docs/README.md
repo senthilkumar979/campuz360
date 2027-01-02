@@ -14,6 +14,7 @@ Campuz360 is a Shell-hosted vertical MFE platform on shared Supabase. **Residenc
 | Concern | Location |
 | --- | --- |
 | My room, allocations, admin inventory | [`app/page.tsx`](../app/page.tsx) |
+| Room-change requests | [`app/change-requests/page.tsx`](../app/change-requests/page.tsx) |
 | Maintenance tickets | [`app/maintenance/page.tsx`](../app/maintenance/page.tsx) |
 | Schema + RLS | `supabase/migrations/*residence_housing*` |
 
@@ -21,7 +22,8 @@ Campuz360 is a Shell-hosted vertical MFE platform on shared Supabase. **Residenc
 
 | Path | Purpose |
 | --- | --- |
-| `/residence` | Housing landing with campus sidebar, module hero, my room, and dated building alerts. Room-change, add building, announce, and room management forms open from their buttons |
+| `/residence` | Housing landing with campus sidebar, module hero, my room, recent own room-change requests, and dated building alerts. Room-change, add building, announce, and room management forms open from their buttons |
+| `/residence/change-requests` | Resident room-change request history and statuses (`pending`, `approved`, `rejected`), scoped to own requests; admins filter and approve/reject pending requests |
 | `/residence/maintenance` | Ticket list with reported or closed dates; **Report issue** opens a drawer with a rich-text description; staff close/update tickets |
 
 ## Data model (`residence_*`)
@@ -73,6 +75,17 @@ Room status, assign, check-in, check-out, room-change, maintenance, and building
 > - Do not replace Connect for campus-wide announcements
 > - Do not own club membership (Sphere)
 > - Keep RLS so residents only see appropriate allocation/maintenance rows
+
+## Import alias (`@/`)
+
+`apps/residence/tsconfig.json` maps `@/*` to `./*` (the `apps/residence/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { loadCampusInboxPreview } from '@/lib/inbox-preview';`
+  - `import { RESIDENCE_NAV } from '@/lib/nav';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
 
 ## Related reading
 

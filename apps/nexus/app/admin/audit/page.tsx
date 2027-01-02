@@ -2,29 +2,28 @@ import { redirect } from 'next/navigation';
 import { getUserPermissions } from '@campuz360/auth/server';
 import { Badge, EmptyState, ItemCard, ListPagination, ListToolbar, ModuleChrome, PageIntro } from '@campuz360/ui';
 import { listRange, listTotalPages, parseListQuery } from '@campuz360/ui';
-import { requireActiveUser } from '../../../lib/access';
-import { recordAdminSecurityRead, requireAdminCapability } from '../../../lib/admin-grants-server';
-import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
-import { nexusNav } from '../../../lib/nav';
+import { recordAdminSecurityRead, requireAdminCapability } from '@/lib/admin-grants-server';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { nexusNav } from '@/lib/nav';
 import {
   buildProfileMap,
   collectProfileIds,
   formatAuditEvent,
   type AuditEventRow,
   type ProfileRow,
-} from '../../../lib/audit';
+} from '@/lib/audit';
 
 export default async function AuditPage({
   searchParams,
 }: {
   searchParams?: Promise<{ page?: string; pageSize?: string }>;
 }) {
-  const user = await requireActiveUser();
   const auth = await requireAdminCapability(['view_security_audit', 'manage_admins']);
   if (!auth.ok) redirect(auth.status === 401 ? '/login' : '/');
-  const permissions = await getUserPermissions(user.id);
+  const { user } = auth;
   const { page, pageSize } = parseListQuery((await searchParams) ?? {});
   const { from, to } = listRange(page, pageSize);
+  const permissions = await getUserPermissions(user.id);
 
   const { data: rawEvents, count } = await auth.supabase
     .from('audit_events')
@@ -48,7 +47,7 @@ export default async function AuditPage({
   const inbox = await loadCampusInboxPreview(user.id);
 
   return (
-    <ModuleChrome title="Nexus" moduleId="nexus" color="#00b3ee" homeHref="/nexus" currentPath="/nexus/admin/audit" nav={nexusNav(permissions, auth.capabilities)} permissions={permissions} {...inbox}>
+    <ModuleChrome title="Nexus" moduleId="nexus" color="#00b3ee" homeHref="/nexus" currentPath="/nexus/admin/audit" nav={nexusNav(permissions, false, false, auth.capabilities)} permissions={permissions} {...inbox}>
       <PageIntro kicker="Nexus" title="Access audit" description="Trace role grants, suspensions, and other identity changes." />
       <ListToolbar action="/nexus/admin/audit" pageSize={pageSize} totalCount={totalCount} noun="events" />
       {!formattedEvents.length ? (

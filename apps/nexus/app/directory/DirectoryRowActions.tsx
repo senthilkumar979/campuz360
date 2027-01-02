@@ -1,7 +1,8 @@
+import Link from 'next/link';
 import { Button, CampusToastForm, ConfirmDelete, DialogFormFooter, FormModal, Input, Select } from '@campuz360/ui';
 import { assignRoleAction, suspendUserAction } from '../actions';
 import { unsuspendUserAction } from './actions';
-import type { DirectoryProfile } from '../../lib/directory';
+import type { DirectoryProfile } from '@/lib/directory';
 
 interface RoleOption {
   id: string;
@@ -51,6 +52,12 @@ export function DirectoryRowActions({
           </CampusToastForm>
         </FormModal>
       ) : null}
+      <Link
+        href={`/organisation/students?studentId=${encodeURIComponent(profile.id)}`}
+        className="inline-flex h-8 items-center rounded-xl border border-line bg-white px-3 text-xs font-semibold text-ink hover:border-primary"
+      >
+        Placement
+      </Link>
       {canManageUsers && profile.is_active ? (
         <ConfirmDelete
           action={suspendUserAction}

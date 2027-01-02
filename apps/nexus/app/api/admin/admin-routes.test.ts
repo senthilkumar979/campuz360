@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  getActiveUser: vi.fn(),
+  getUser: vi.fn(),
   createClient: vi.fn(),
 }));
 
 vi.mock('@campuz360/auth/server', () => ({
-  getActiveUser: mocks.getActiveUser,
+  getUser: mocks.getUser,
   createClient: mocks.createClient,
 }));
 
@@ -36,9 +36,18 @@ function createSupabaseMock({
     if (fn === 'log_admin_security_read') return { data: null, error: null };
     return rpcResult;
   });
-  const from = vi.fn(() => ({
-    select: () => ({ order: () => Promise.resolve({ data: [{ id: GRANT_ID }], error: null }) }),
-  }));
+  const from = vi.fn((table: string) => {
+    if (table === 'profiles') {
+      return {
+        select: () => ({
+          eq: () => ({ maybeSingle: () => Promise.resolve({ data: { is_active: true }, error: null }) }),
+        }),
+      };
+    }
+    return {
+      select: () => ({ order: () => Promise.resolve({ data: [{ id: GRANT_ID }], error: null }) }),
+    };
+  });
   return {
     client: { rpc, from, auth: { mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: aal }) } } },
     rpc,
@@ -51,7 +60,7 @@ describe('AUT-05 admin API routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.ADMIN_BOOTSTRAP_SECRET = SECRET;
-    mocks.getActiveUser.mockResolvedValue({ id: ADMIN_ID });
+    mocks.getUser.mockResolvedValue({ id: ADMIN_ID });
   });
 
   afterEach(() => {
@@ -76,7 +85,7 @@ describe('AUT-05 admin API routes', () => {
   });
 
   it('audits reads for authorised admins and rejects unauthenticated requests with 401', async () => {
-    mocks.getActiveUser.mockResolvedValueOnce(null);
+    mocks.getUser.mockResolvedValueOnce(null);
     expect((await listGrants()).status).toBe(401);
 
     const mock = createSupabaseMock({ hasCap: (cap) => cap === 'manage_admins', caps: ['manage_admins'] });

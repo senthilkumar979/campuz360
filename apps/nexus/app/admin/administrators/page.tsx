@@ -10,19 +10,18 @@ import {
   PageIntro,
   type DataTableColumn,
 } from '@campuz360/ui';
-import { requireActiveUser } from '../../../lib/access';
 import {
   formatAdminCapability,
   getEffectiveGrantStatus,
-} from '../../../lib/admin-grants';
+} from '@/lib/admin-grants';
 import {
   listAdminGrants,
   recordAdminSecurityRead,
   requireAdminCapability,
-} from '../../../lib/admin-grants-server';
-import { buildProfileMap, formatAuditTimestamp, resolveProfileName } from '../../../lib/audit';
-import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
-import { nexusNav } from '../../../lib/nav';
+} from '@/lib/admin-grants-server';
+import { buildProfileMap, formatAuditTimestamp, resolveProfileName } from '@/lib/audit';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { nexusNav } from '@/lib/nav';
 import { GrantAdminForm, type CandidateProfile } from './GrantAdminForm';
 import { ADMIN_FLASH_MESSAGES, ADMIN_STATUS_BADGE } from './messages';
 import { RevokeGrantDialog } from './RevokeGrantDialog';
@@ -32,9 +31,9 @@ export default async function AdministratorsPage({
 }: {
   searchParams?: Promise<{ error?: string; success?: string }>;
 }) {
-  const user = await requireActiveUser();
   const auth = await requireAdminCapability('manage_admins');
   if (!auth.ok) redirect(auth.status === 401 ? '/login' : '/');
+  const { user } = auth;
 
   const params = (await searchParams) ?? {};
   const flashKey = params.error ?? params.success;
@@ -79,7 +78,7 @@ export default async function AdministratorsPage({
       color="#00b3ee"
       homeHref="/nexus"
       currentPath="/nexus/admin/administrators"
-      nav={nexusNav(permissions, auth.capabilities)}
+      nav={nexusNav(permissions, false, false, auth.capabilities)}
       permissions={permissions}
       {...inbox}
     >

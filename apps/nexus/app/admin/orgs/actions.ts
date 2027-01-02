@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { createClient } from '@campuz360/auth/server';
-import { requireAdminCapability } from '../../../lib/admin-grants-server';
+import { requireAdminCapability } from '@/lib/admin-grants-server';
 import {
   assignMemberSchema,
   createOrgSchema,

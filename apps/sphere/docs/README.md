@@ -50,12 +50,15 @@ Shell global search queries `sphere_communities` when the user has `sphere.acces
 >
 > - Discover communities
 > - Join public or request private
-> - Post and comment inside a community
+> - See pending requests instead of a repeat join action
+> - Active members can post and comment inside a community
+> - Private posts and comments are visible only to active members
 >
 > #### Moderators
 >
 > - Approve private join requests
-> - Remove content / act on reports
+> - Remove posts as their author or an authorized moderator
+> - Review join requests only with community moderator status or Sphere moderation permissions
 > - Prefer notifying users via Connect when actions matter
 
 Wrap pages with `ModuleChrome` (accent `#0ea5a4`) and the Shell campus sidebar. The communities landing uses a module hero above search and the community grid. **Create community**, **New post**, and **Edit** open those forms in a drawer. Post content is rich text. Authors and moderators can edit a post. Unauthenticated users redirect to Nexus login.
@@ -77,6 +80,17 @@ Create, join, post, comment, edit, report, and membership decisions toast the ou
 > - Do not own canonical event schedules (Pulse)
 > - Do not store campus-wide news as announcements (Connect)
 > - Do not duplicate profiles — use Nexus `profiles` ids
+
+## Import alias (`@/`)
+
+`apps/sphere/tsconfig.json` maps `@/*` to `./*` (the `apps/sphere/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { createPostAction } from '@/app/actions';`
+  - `import { CommunityPostCard } from '@/components/CommunityPostCard';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
 
 ## Related reading
 

@@ -8,6 +8,7 @@ import {
   eventStatusLabel,
   eventStatusTone,
 } from '../lib/event-display';
+import { PULSE_COLOR } from '../lib/nav';
 
 export interface PulseEventCardData {
   id: string;
@@ -31,27 +32,27 @@ export const EventCard = ({ event, registered, actions }: EventCardProps) => {
 
   return (
     <ItemCard
-      accent="#0369a1"
+      accent={PULSE_COLOR}
       eyebrow="Campus event"
-      title={event.title}
-      meta={event.location}
-      aside={<CampusDateStamp value={event.starts_at} variant="compact" label="Starts" />}
-      badge={
-        <>
+      title={<span className="block break-words">{event.title}</span>}
+      meta={<span className="block break-words">{event.location}</span>}
+      actions={actions}
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <CampusDateStamp value={event.starts_at} variant="compact" label="Starts" />
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone={eventStatusTone(status)}>{eventStatusLabel(status)}</Badge>
           <Badge>
             {registered}/{event.capacity}
           </Badge>
-        </>
-      }
-      actions={actions}
-    >
+        </div>
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-1.5 text-sm">
           <p className="text-xs text-mut">
             Ends {formatCampusTime(event.ends_at)} · {seatsLeft === 1 ? '1 seat left' : `${seatsLeft} seats left`}
           </p>
-          <RichTextView value={event.description} className="text-ink/90" />
+          <RichTextView value={event.description} className="min-w-0 break-words text-ink/90" />
         </div>
         <EventSeatMeter registered={registered} capacity={event.capacity} full={eventIsFull(registered, event.capacity)} />
       </div>

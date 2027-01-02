@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('../../../lib/admin-grants-server', () => ({
+vi.mock('@/lib/admin-grants-server', () => ({
   requireAdminCapability: mocks.requireAdminCapability,
 }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));

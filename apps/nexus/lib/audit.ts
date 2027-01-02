@@ -31,11 +31,15 @@ export interface FormattedAuditEvent {
 
 const ACTION_META: Record<string, { label: string; tone: AuditTone }> = {
   'role.grant': { label: 'Role granted', tone: 'success' },
+  'role.revoke': { label: 'Role revoked', tone: 'warn' },
   'user.suspend': { label: 'User suspended', tone: 'warn' },
   'admin.grant': { label: 'Admin capability granted', tone: 'accent' },
   'admin.revoke': { label: 'Admin capability revoked', tone: 'warn' },
   'admin.bootstrap': { label: 'Initial admin bootstrapped', tone: 'accent' },
   'admin.security.read': { label: 'Security config viewed', tone: 'default' },
+  'student.class.assign': { label: 'Student assigned', tone: 'success' },
+  'student.class.transfer': { label: 'Student transferred', tone: 'accent' },
+  'student.class.bulk_assign': { label: 'Bulk placement committed', tone: 'success' },
 };
 
 /** Map raw action keys to readable labels and badge tones. */

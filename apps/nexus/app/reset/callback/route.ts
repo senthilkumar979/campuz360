@@ -6,7 +6,7 @@ import {
   getClearedRecoveryCookieOptions,
   getRecoveryCookieOptions,
   hasRecoveryAmrClaim,
-} from '../../../lib/password-reset';
+} from '@/lib/password-reset';
 
 function redirectInvalid() {
   const response = NextResponse.redirect(shellUrl('/nexus/reset?status=invalid'));

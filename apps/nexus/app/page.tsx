@@ -1,5 +1,5 @@
 import { MODULES } from '@campuz360/contracts';
-import { createClient, getUserPermissions } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import {
   Badge,
   Button,
@@ -17,10 +17,11 @@ import {
   parseSortColumn,
   parseSortDir,
 } from '@campuz360/ui';
-import { requireActiveUser } from '../lib/access';
-import { getUserAdminCapabilities } from '../lib/admin-grants-server';
+import { redirect } from 'next/navigation';
+import { getUserAdminCapabilities } from '@/lib/admin-grants-server';
 import { signOutAction } from './actions';
 import { ModuleNameCell } from './ModuleNameCell';
+import { hasActiveHodDepartment } from '../lib/classes-queries';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { nexusNav } from '../lib/nav';
 
@@ -31,7 +32,8 @@ export default async function NexusHome({
 }: {
   searchParams?: Promise<{ view?: string; sort?: string; dir?: string }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect('/login');
 
   const params = (await searchParams) ?? {};
   const view = parseListView(params.view);
@@ -47,6 +49,11 @@ export default async function NexusHome({
   ]);
 
   const inbox = await loadCampusInboxPreview(user.id);
+  const permissionKeys: string[] = permissions;
+  const canShowHodClasses =
+    permissionKeys.includes('nexus.access') && !permissionKeys.includes('organisation.manage')
+      ? await hasActiveHodDepartment(user.id)
+      : false;
   const isAdmin = adminCapabilities.length > 0;
   const sortKey = sort as (typeof MODULE_SORTS)[number];
   const accessible = MODULES.filter((module) => permissions.includes(module.permission)).sort((left, right) =>
@@ -67,7 +74,7 @@ export default async function NexusHome({
       color="#00b3ee"
       homeHref="/nexus"
       currentPath="/nexus"
-      nav={nexusNav(permissions, adminCapabilities)}
+      nav={nexusNav(permissions, false, canShowHodClasses, adminCapabilities)}
       permissions={permissions}
       {...inbox}
     >

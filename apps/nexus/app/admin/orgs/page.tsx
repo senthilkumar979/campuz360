@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getUserPermissions } from '@campuz360/auth/server';
-import { requireActiveUser } from '../../../lib/access';
-import { requireAdminCapability } from '../../../lib/admin-grants-server';
-import { loadCampusInboxPreview } from '../../../lib/inbox-preview';
-import { nexusNav } from '../../../lib/nav';
+import { requireAdminCapability } from '@/lib/admin-grants-server';
+import { loadCampusInboxPreview } from '@/lib/inbox-preview';
+import { nexusNav } from '@/lib/nav';
 import { Button, CampusFlashToasts, Card, DialogFormFooter, FormModal, Input, Label, ListPagination, ListToolbar, ModuleChrome, PageIntro, Select, listRange, parseListQuery } from '@campuz360/ui';
 import { createOrgAction } from './actions';
 import { getOrgErrorMessage, getOrgSuccessMessage } from './org-schemas';
@@ -15,9 +14,9 @@ interface OrgsPageProps {
 }
 
 export default async function OrgsPage({ searchParams }: OrgsPageProps) {
-  const user = await requireActiveUser();
   const auth = await requireAdminCapability('manage_organisation');
   if (!auth.ok) redirect(auth.status === 401 ? '/login' : '/');
+  const { user } = auth;
   const permissions = await getUserPermissions(user.id);
 
   const params = (await searchParams) ?? {};
@@ -52,7 +51,7 @@ export default async function OrgsPage({ searchParams }: OrgsPageProps) {
       color="#00b3ee"
       homeHref="/nexus"
       currentPath="/nexus/admin/orgs"
-      nav={nexusNav(permissions, auth.capabilities)}
+      nav={nexusNav(permissions, false, false, auth.capabilities)}
       permissions={permissions}
       {...inbox}
     >

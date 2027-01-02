@@ -1,15 +1,32 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { createClient, getActiveUser } from '@campuz360/auth/server';
+import { createClient, getUser } from '@campuz360/auth/server';
 import type { AdminCapability, AdminGrantRow } from './admin-grants';
 
 export type AdminAuthResult =
   | {
       ok: true;
-      user: NonNullable<Awaited<ReturnType<typeof getActiveUser>>>;
+      user: NonNullable<Awaited<ReturnType<typeof getUser>>>;
       supabase: Awaited<ReturnType<typeof createClient>>;
       capabilities: AdminCapability[];
     }
   | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Load the verified Supabase session user and fail closed unless profiles.is_active is true.
+ * Replaces getActiveUser (not exported by @campuz360/auth/server on main).
+ */
+export async function getActiveSessionUser() {
+  const user = await getUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data: profile, error } = await supabase
+    .from('profiles')
+    .select('is_active')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (error || !profile || profile.is_active !== true) return null;
+  return user;
+}
 
 /**
  * Resolve fresh admin capabilities from Postgres on every privileged request.
@@ -28,7 +45,7 @@ export async function requireAdminCapability(
   required: AdminCapability | AdminCapability[],
   campusScope: string | null = null,
 ): Promise<AdminAuthResult> {
-  const user = await getActiveUser();
+  const user = await getActiveSessionUser();
   if (!user) {
     return { ok: false, status: 401, error: 'Authentication required for an active account.' };
   }

@@ -1,4 +1,4 @@
-import type { EffectiveGrantStatus } from '../../../lib/admin-grants';
+import type { EffectiveGrantStatus } from '@/lib/admin-grants';
 
 export const ADMIN_FLASH_MESSAGES: Record<string, { tone: 'success' | 'error'; text: string }> = {
   grant_created: { tone: 'success', text: 'Admin capability granted and audited.' },

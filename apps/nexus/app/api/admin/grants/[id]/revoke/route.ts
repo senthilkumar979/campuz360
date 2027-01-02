@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { revokeAdminSchema } from '../../../../../../lib/admin-grants';
-import { mapAdminRpcError, requireAdminCapability } from '../../../../../../lib/admin-grants-server';
+import { revokeAdminSchema } from '@/lib/admin-grants';
+import { mapAdminRpcError, requireAdminCapability } from '@/lib/admin-grants-server';
 
 export async function POST(
   request: Request,

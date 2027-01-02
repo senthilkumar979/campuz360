@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Button, CampusToastForm, DataTable, EmptyState, type SortDir } from '@campuz360/ui';
 import { registerAction } from '../app/actions';
+import { eventRegisteredCount } from '../lib/event-display';
 import { EventCard, type PulseEventCardData } from './EventCard';
 import { EventSeatCell, EventStatusCell, EventTitleCell, EventWhenCell } from './EventTableCells';
 
@@ -25,7 +26,7 @@ export const PulseEventBoard = ({ events, view, sort, dir, sortHref }: PulseEven
     return (
       <div className="space-y-3">
         {events.map((event) => {
-          const registered = event.pulse_registrations?.[0]?.count ?? 0;
+          const registered = eventRegisteredCount(event);
           return (
             <EventCard
               key={event.id}
@@ -51,7 +52,7 @@ export const PulseEventBoard = ({ events, view, sort, dir, sortHref }: PulseEven
         { id: 'actions', header: 'Actions' },
       ]}
       rows={events.map((event) => {
-        const registered = event.pulse_registrations?.[0]?.count ?? 0;
+        const registered = eventRegisteredCount(event);
         return {
           id: event.id,
           cells: {
@@ -77,18 +78,19 @@ export const PulseEventBoard = ({ events, view, sort, dir, sortHref }: PulseEven
 const EventActions = ({ event, registered }: { event: PulseEventRow; registered: number }) => {
   const full = registered >= event.capacity;
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild size="sm" variant="outline">
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+      <Button asChild size="sm" variant="outline" className="w-full sm:w-auto">
         <Link href={`/events/${event.id}`}>Details</Link>
       </Button>
       <CampusToastForm
         action={registerAction}
+        className="w-full sm:w-auto"
         loading="Registering..."
         success={{ title: full ? 'Waitlisted' : 'You are registered', description: event.title }}
         error={{ title: 'Could not register', description: 'Please try again in a moment.' }}
       >
         <input type="hidden" name="eventId" value={event.id} />
-        <Button type="submit" size="sm">
+        <Button type="submit" size="sm" className="w-full sm:w-auto">
           {full ? 'Join waiting list' : 'Register'}
         </Button>
       </CampusToastForm>

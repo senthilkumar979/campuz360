@@ -3,6 +3,18 @@ import { parseCampusInstant } from '@campuz360/ui';
 
 export type EventStatus = 'upcoming' | 'live' | 'ended' | 'full';
 
+/**
+ * Only `registered` rows consume current event capacity.
+ * `attended` is historical; `cancelled` and `waitlisted` do not hold seats.
+ */
+export const ACTIVE_REGISTRATION_STATUSES = ['registered'] as const;
+
+export function eventRegisteredCount(
+  event: { pulse_registrations?: { count?: number | null }[] | null } | null | undefined,
+): number {
+  return event?.pulse_registrations?.[0]?.count ?? 0;
+}
+
 export function eventExcerpt(plain: string, max = 140) {
   const trimmed = plain.trim();
   if (trimmed.length <= max) return trimmed;

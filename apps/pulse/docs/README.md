@@ -35,6 +35,8 @@ Shell global search includes `pulse_events` for users with `pulse.access`.
 | `pulse_events` | Title, description, schedule, location, capacity |
 | `pulse_registrations` | Attendee / waitlist / attendance flags |
 
+Capacity counts include only `status = 'registered'` rows as active reservations. `attended` is historical and does not consume current capacity; `cancelled` and `waitlisted` rows do not consume seats.
+
 ## Permissions
 
 | Key | Meaning |
@@ -78,6 +80,17 @@ Creating an event, registering, waitlisting, cancelling, updating location, and 
 > - Do not own club membership graphs (Sphere)
 > - Do not duplicate identity (Nexus profiles)
 > - Stretch analytics / Teams webhooks stay out of MVP DoD
+
+## Import alias (`@/`)
+
+`apps/pulse/tsconfig.json` maps `@/*` to `./*` (the `apps/pulse/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { registerAction } from '@/app/actions';`
+  - `import { PULSE_NAV } from '@/lib/nav';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
 
 ## Related reading
 

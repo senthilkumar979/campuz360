@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
-import { createClient, getActiveUser } from '@campuz360/auth/server';
-import { bootstrapAdminSchema } from '../../../../lib/admin-grants';
-import { mapAdminRpcError, verifyBootstrapSecret } from '../../../../lib/admin-grants-server';
+import { createClient } from '@campuz360/auth/server';
+import { bootstrapAdminSchema } from '@/lib/admin-grants';
+import {
+  getActiveSessionUser,
+  mapAdminRpcError,
+  verifyBootstrapSecret,
+} from '@/lib/admin-grants-server';
 
 export async function POST(request: Request) {
   if (!process.env.ADMIN_BOOTSTRAP_SECRET || process.env.ADMIN_BOOTSTRAP_SECRET.length < 16) {
@@ -13,7 +17,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid bootstrap secret.' }, { status: 403 });
   }
 
-  const user = await getActiveUser();
+  const user = await getActiveSessionUser();
   if (!user) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }

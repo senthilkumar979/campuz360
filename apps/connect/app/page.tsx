@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, getUserPermissions, requireActiveUser } from '@campuz360/auth/server';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
   Badge,
   Button,
@@ -36,6 +37,7 @@ import {
   announcementAudienceLabel,
   announcementAudienceTone,
   announcementExcerpt,
+  buildAudienceSelectFilter,
 } from '../lib/announcements';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { CONNECT_NAV } from '../lib/nav';
@@ -47,7 +49,8 @@ export default async function ConnectHome({
 }: {
   searchParams: Promise<{ page?: string; pageSize?: string; view?: string; sort?: string; dir?: string }>;
 }) {
-  const user = await requireActiveUser();
+  const user = await getUser();
+  if (!user) redirect(shellUrl(NEXUS_LOGIN_PATH));
   const params = await searchParams;
   const { page, pageSize } = parseListQuery(params);
   const view = parseListView(params.view);
@@ -55,21 +58,27 @@ export default async function ConnectHome({
   const dir = parseSortDir(params.dir, 'desc');
   const { from, to } = listRange(page, pageSize);
   const supabase = await createClient();
-  const [{ data: announcements, count }, permissions] = await Promise.all([
-    supabase
-      .from('connect_announcements')
-      .select('*', { count: 'exact' })
-      .order(sort, { ascending: dir === 'asc' })
-      .range(from, to),
-    getUserPermissions(user.id),
+  const permissions = await getUserPermissions(user.id);
+  const audienceFilter = buildAudienceSelectFilter(user.id, permissions);
+  let announcementsQuery = supabase
+    .from('connect_announcements')
+    .select('*', { count: 'exact' })
+    .order(sort, { ascending: dir === 'asc' })
+    .order('id', { ascending: dir === 'asc' })
+    .range(from, to);
+  if (audienceFilter) {
+    announcementsQuery = announcementsQuery.or(audienceFilter);
+  }
+  const [{ data: announcements, count, error: announcementsError }, inbox] = await Promise.all([
+    announcementsQuery,
+    loadCampusInboxPreview(user.id),
   ]);
-  const inbox = await loadCampusInboxPreview(user.id);
   const canAnnounce =
     permissions.includes('connect.announce') || permissions.includes('connect.admin');
   const totalCount = count ?? 0;
   const totalPages = listTotalPages(totalCount, pageSize);
-  if (totalCount > 0 && page > totalPages) {
-    redirect(buildQueryHref('/connect', { pageSize, page: totalPages, view, sort, dir }));
+  if (!announcementsError && totalCount > 0 && page > totalPages) {
+    redirect(buildQueryHref('/', { pageSize, page: totalPages, view, sort, dir }));
   }
   const listParams = { pageSize, view, sort, dir };
   const sortHref = (column: (typeof CONNECT_SORTS)[number], fallback: 'asc' | 'desc') =>
@@ -121,7 +130,7 @@ export default async function ConnectHome({
               >
                 <div className="space-y-1">
                   <Label htmlFor="announcement-title">Announcement title</Label>
-                  <Input id="announcement-title" name="title" required />
+                  <Input id="announcement-title" name="title" minLength={3} maxLength={120} required />
                 </div>
                 <RichTextField name="content" label="Announcement content" required maxLength={5000} />
                 <div className="space-y-1">
@@ -132,20 +141,27 @@ export default async function ConnectHome({
                     <option value="staff">Staff</option>
                   </Select>
                 </div>
-                <DialogFormFooter primary={<Button type="submit">Publish</Button>} />
+                <DialogFormFooter className="flex-wrap" primary={<Button type="submit">Publish</Button>} />
               </CampusToastForm>
             </FormDrawer>
           ) : null
         }
       />
-      <ListToolbar
-        action="/connect"
-        pageSize={pageSize}
-        totalCount={totalCount}
-        noun="notices"
-        hidden={{ view, sort, dir }}
-      />
-      {!announcements?.length ? (
+      {!announcementsError ? (
+        <ListToolbar
+          action="/connect"
+          pageSize={pageSize}
+          totalCount={totalCount}
+          noun="notices"
+          hidden={{ view, sort, dir }}
+        />
+      ) : null}
+      {announcementsError ? (
+        <EmptyState
+          title="Could not load announcements"
+          description="Please refresh or try again in a moment."
+        />
+      ) : !announcements?.length ? (
         <EmptyState title="No announcements yet" description="New campus notices will appear here." />
       ) : view === 'cards' ? (
         <div className="space-y-3">
@@ -197,7 +213,9 @@ export default async function ConnectHome({
           }))}
         />
       )}
-      <ListPagination pathname="/connect" page={page} pageSize={pageSize} totalCount={totalCount} params={listParams} noun="notices" />
+      {!announcementsError ? (
+        <ListPagination pathname="/connect" page={page} pageSize={pageSize} totalCount={totalCount} params={listParams} noun="notices" />
+      ) : null}
     </ModuleChrome>
   );
 }

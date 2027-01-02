@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { grantAdminSchema } from '../../../../lib/admin-grants';
+import { grantAdminSchema } from '@/lib/admin-grants';
 import {
   listAdminGrants,
   mapAdminRpcError,
   recordAdminSecurityRead,
   requireAdminCapability,
-} from '../../../../lib/admin-grants-server';
+} from '@/lib/admin-grants-server';
 
 export async function GET() {
   const auth = await requireAdminCapability(['manage_admins', 'view_security_audit']);

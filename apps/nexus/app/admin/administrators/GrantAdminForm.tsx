@@ -1,5 +1,5 @@
 import { Button, DialogFormFooter, FormModal, Input, Label, Select } from '@campuz360/ui';
-import { ADMIN_CAPABILITY_CATALOG } from '../../../lib/admin-grants';
+import { ADMIN_CAPABILITY_CATALOG } from '@/lib/admin-grants';
 import { grantAdminCapabilityAction } from './actions';
 
 export interface CandidateProfile {

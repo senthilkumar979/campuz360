@@ -78,6 +78,17 @@ Create, join, post, comment, edit, report, and membership decisions toast the ou
 > - Do not store campus-wide news as announcements (Connect)
 > - Do not duplicate profiles — use Nexus `profiles` ids
 
+## Import alias (`@/`)
+
+`apps/sphere/tsconfig.json` maps `@/*` to `./*` (the `apps/sphere/` app root).
+
+- Use `@/` for app-local imports that would traverse two or more parent directories (`../../` or deeper):
+  - `import { createPostAction } from '@/app/actions';`
+  - `import { CommunityPostCard } from '@/components/CommunityPostCard';`
+- Keep short, nearby relative imports (`./` and single `../`) where clearer.
+- Never use `@/` to reach another app or bypass `@campuz360/*` workspace packages.
+- Preserve existing `'use client'` and `'use server'` module boundaries when migrating imports.
+
 ## Related reading
 
 - [MFE boundaries](/handbook/boundaries)

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectRedirect, RedirectSignal } from '../orgs/actions-test-utils';
 
 const mocks = vi.hoisted(() => ({
-  getActiveUser: vi.fn(),
+  getUser: vi.fn(),
   createClient: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn((url: string) => {
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@campuz360/auth/server', () => ({
-  getActiveUser: mocks.getActiveUser,
+  getUser: mocks.getUser,
   createClient: mocks.createClient,
 }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
@@ -35,17 +35,27 @@ function makeClient(hasCap: boolean, rpcResult: { data: unknown; error: { code?:
     if (fn === 'get_user_admin_capabilities') return { data: hasCap ? ['manage_admins'] : [], error: null };
     return rpcResult;
   });
-  return { rpc, auth: { mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' } }) } } };
+  const from = vi.fn((table: string) => {
+    if (table === 'profiles') {
+      return {
+        select: () => ({
+          eq: () => ({ maybeSingle: () => Promise.resolve({ data: { is_active: true }, error: null }) }),
+        }),
+      };
+    }
+    throw new Error(`Unexpected table: ${table}`);
+  });
+  return { rpc, from, auth: { mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' } }) } } };
 }
 
 describe('Administrators Server Actions (AUT-05)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getActiveUser.mockResolvedValue({ id: ADMIN_ID });
+    mocks.getUser.mockResolvedValue({ id: ADMIN_ID });
   });
 
   it('redirects unauthenticated and unauthorized users', async () => {
-    mocks.getActiveUser.mockResolvedValueOnce(null);
+    mocks.getUser.mockResolvedValueOnce(null);
     await expectRedirect(
       grantAdminCapabilityAction(makeForm({ granteeId: TEACHER_ID, capability: 'manage_users', reason: 'Valid reason', confirmed: 'true' })),
       '/login',

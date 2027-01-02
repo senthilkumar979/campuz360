@@ -1,50 +1,59 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { announcementSchema } from '@campuz360/contracts';
-import { createClient, getActiveUser } from '@campuz360/auth/server';
-import { campusFail, campusNowIso, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
+import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
+import { campusFail, campusNowIso, campusOk, richTextToPlain } from '@campuz360/ui';
+import { resolveAudienceRecipientIds } from '../lib/announcement-recipients';
+import {
+  canPublishAnnouncement,
+  mapConnectWriteError,
+  validateAnnouncementInput,
+} from '../lib/announcements';
+import { parsePreferencesForm } from '../lib/preferences';
 
 export async function publishAnnouncementAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required', 'Sign in to publish a campus notice.');
-  const parsed = announcementSchema.safeParse({
-    title: formData.get('title'),
-    content: sanitizeRichText(String(formData.get('content') ?? '')),
-    audience: formData.get('audience') || 'all',
-  });
-  if (!parsed.success) return campusFail('Could not publish', 'Add a title and announcement content.');
+
+  const permissions = await getUserPermissions(user.id);
+  if (!canPublishAnnouncement(permissions)) {
+    return campusFail('Permission denied', 'You do not have permission to publish announcements.');
+  }
+
+  const validated = validateAnnouncementInput(formData);
+  if (!validated.ok) return validated.error;
+
   const supabase = await createClient();
   const { error } = await supabase.from('connect_announcements').insert({
     author_id: user.id,
-    ...parsed.data,
+    ...validated.data,
   });
-  if (error) return campusFail('Could not publish', 'Please try again in a moment.');
+  if (error) return mapConnectWriteError(error, 'publish');
 
-  const { data: profiles } = await supabase.from('profiles').select('id').eq('is_active', true).limit(200);
-  for (const p of profiles ?? []) {
+  const recipientIds = await resolveAudienceRecipientIds(supabase, validated.data.audience, user.id);
+  for (const recipientId of recipientIds) {
     await supabase.rpc('create_notification', {
-      p_user_id: p.id,
-      p_title: parsed.data.title,
-      p_message: richTextToPlain(parsed.data.content).slice(0, 180),
+      p_user_id: recipientId,
+      p_title: validated.data.title,
+      p_message: richTextToPlain(validated.data.content).slice(0, 180),
       p_link: '/connect',
       p_category: 'announcements',
     });
   }
   revalidatePath('/connect');
   return campusOk('Announcement published', {
-    description: parsed.data.title,
+    description: validated.data.title,
     share: {
       from: 'Connect',
       note: 'The notice is on the campus feed.',
-      name: parsed.data.title,
+      name: validated.data.title,
       href: '/connect',
     },
   });
 }
 
 export async function markReadAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const id = String(formData.get('id'));
   const supabase = await createClient();
@@ -59,7 +68,7 @@ export async function markReadAction(formData: FormData) {
 }
 
 export async function markUnreadAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const ids = String(formData.get('ids') ?? '')
     .split(',')
@@ -74,7 +83,7 @@ export async function markUnreadAction(formData: FormData) {
 }
 
 export async function deleteNotificationAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const id = String(formData.get('id'));
   const supabase = await createClient();
@@ -85,7 +94,7 @@ export async function deleteNotificationAction(formData: FormData) {
 }
 
 export async function markAllReadAction(_formData?: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const { data: unread } = await supabase
@@ -104,21 +113,18 @@ export async function markAllReadAction(_formData?: FormData) {
 }
 
 export async function savePrefsAction(formData: FormData) {
-  const user = await getActiveUser();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const supabase = await createClient();
   const payload = {
     user_id: user.id,
-    email_workflow: formData.get('email_workflow') === 'on',
-    email_announcements: formData.get('email_announcements') === 'on',
-    email_events: formData.get('email_events') === 'on',
-    inapp_workflow: formData.get('inapp_workflow') === 'on',
-    inapp_announcements: formData.get('inapp_announcements') === 'on',
-    inapp_events: formData.get('inapp_events') === 'on',
+    ...parsePreferencesForm(formData),
     updated_at: campusNowIso(),
   };
-  const { error } = await supabase.from('connect_preferences').upsert(payload);
-  if (error) return campusFail('Could not save preferences', 'Please try again in a moment.');
+  const { error } = await supabase
+    .from('connect_preferences')
+    .upsert(payload, { onConflict: 'user_id' });
+  if (error) return mapConnectWriteError(error, 'prefs');
   revalidatePath('/connect/settings');
   return campusOk('Preferences saved', { description: 'Your campus notification channels are updated.' });
 }

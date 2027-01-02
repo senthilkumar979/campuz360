@@ -8,7 +8,7 @@ import {
   type DirectorySort,
   type DirectorySortDir,
   type DirectoryStatus,
-} from '../../lib/directory';
+} from '@/lib/directory';
 
 interface DirectorySearchProps {
   initialQuery: string;

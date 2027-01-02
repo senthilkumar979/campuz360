@@ -5,10 +5,9 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { profileUpdateSchema } from '@campuz360/contracts';
 import { shellUrl } from '@campuz360/auth';
-import { createClient } from '@campuz360/auth/server';
+import { createClient, getUser } from '@campuz360/auth/server';
 import { campusFail, campusNowIso, campusOk } from '@campuz360/ui';
-import { getActiveUserForAction, isUserActive } from '../lib/access';
-import { requireAdminCapability } from '../lib/admin-grants-server';
+import { requireAdminCapability } from '@/lib/admin-grants-server';
 import {
   buildLoginFeedbackUrl,
   mapAuthErrorCode,
@@ -20,19 +19,14 @@ export async function signInAction(formData: FormData): Promise<void> {
   const check = validateCredentials(formData.get('email'), formData.get('password'));
   if (!check.ok) redirect(buildLoginFeedbackUrl({ flow: 'signin', error: 'invalid_input', fields: check.fields }));
   let authError: unknown = null;
-  let signedInUserId: string | null = null;
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.signInWithPassword(check.data);
+    const { error } = await supabase.auth.signInWithPassword(check.data);
     authError = error;
-    signedInUserId = data.user?.id ?? null;
   } catch (err) {
     authError = err;
   }
   if (authError) redirect(buildLoginFeedbackUrl({ flow: 'signin', error: mapAuthErrorCode('signin', authError) }));
-  if (signedInUserId && !(await isUserActive(signedInUserId))) {
-    redirect('/suspended');
-  }
   redirect('/');
 }
 
@@ -80,7 +74,7 @@ export async function resetPasswordAction(formData: FormData): Promise<void> {
 }
 
 export async function updateProfileAction(formData: FormData) {
-  const user = await getActiveUserForAction();
+  const user = await getUser();
   if (!user) return campusFail('Sign in required');
   const parsed = profileUpdateSchema.safeParse({
     displayName: formData.get('displayName'),
@@ -177,7 +171,7 @@ export async function suspendUserAction(formData: FormData) {
     action: 'user.suspend',
     meta: {},
   });
-  revalidatePath('/directory');
+  revalidatePath('/nexus/directory');
   if (auditError) {
     return campusOk('Account suspended', {
       tone: 'warning',
