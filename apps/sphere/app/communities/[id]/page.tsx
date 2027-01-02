@@ -17,9 +17,11 @@ import type { CommunityPost } from '@/components/CommunityPostCard';
 import { JoinRequestsPanel, type PendingMembership } from '@/components/JoinRequestsPanel';
 import { LeaveCommunityForm } from '@/components/LeaveCommunityForm';
 import { NewPostDrawer } from '@/components/NewPostDrawer';
+import { ReportsPanel } from '@/components/ReportsPanel';
 import { hasModeratorAccess } from '@/lib/action-guards';
 import { loadCampusInboxPreview } from '@/lib/inbox-preview';
 import { SPHERE_NAV } from '@/lib/nav';
+import { loadCommunityReports, type CommunityReport } from '@/lib/sphere-reports';
 
 export default async function CommunityPage({
   params,
@@ -80,14 +82,19 @@ export default async function CommunityPage({
   }
 
   let pendingRequests: PendingMembership[] = [];
+  let reports: CommunityReport[] = [];
   if (canModerate) {
-    const { data: pending, error: pendingError } = await supabase
-      .from('sphere_memberships')
-      .select('*, profiles:user_id(display_name)')
-      .eq('community_id', id)
-      .eq('status', 'pending');
+    const [{ data: pending, error: pendingError }, communityReports] = await Promise.all([
+      supabase
+        .from('sphere_memberships')
+        .select('*, profiles:user_id(display_name)')
+        .eq('community_id', id)
+        .eq('status', 'pending'),
+      loadCommunityReports(supabase, id),
+    ]);
     if (pendingError) throw new Error('Could not load community join requests.');
     pendingRequests = (pending ?? []) as PendingMembership[];
+    reports = communityReports;
   }
   const inbox = await loadCampusInboxPreview(user.id);
 
@@ -130,7 +137,10 @@ export default async function CommunityPage({
         </div>
       </div>
       {canModerate ? (
-        <JoinRequestsPanel communityName={community.name} pendingRequests={pendingRequests} />
+        <>
+          <JoinRequestsPanel communityName={community.name} pendingRequests={pendingRequests} />
+          <ReportsPanel communityId={id} reports={reports} />
+        </>
       ) : null}
       <CommunityFeed
         communityId={id}

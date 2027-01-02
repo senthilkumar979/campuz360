@@ -19,7 +19,7 @@ import { isProfileActive } from '@/lib/active-user';
 import { parseChangeRequestFilter } from '@/lib/change-requests';
 import { loadChangeRequests } from '@/lib/change-requests-data';
 import { loadCampusInboxPreview } from '@/lib/inbox-preview';
-import { RESIDENCE_NAV } from '@/lib/nav';
+import { RESIDENCE_ACCENT, RESIDENCE_NAV } from '@/lib/nav';
 
 export default async function ChangeRequestsPage({
   searchParams,
@@ -59,7 +59,7 @@ export default async function ChangeRequestsPage({
     <ModuleChrome
       title="Residence"
       moduleId="residence"
-      color="#0284c7"
+      color={RESIDENCE_ACCENT}
       homeHref="/residence"
       currentPath="/residence/change-requests"
       nav={RESIDENCE_NAV}

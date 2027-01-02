@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Badge, CampusDateStamp, ItemCard } from '@campuz360/ui';
 import { changeRequestBadgeTone } from '../lib/change-requests';
 import type { ChangeRequestRow } from '../lib/change-requests-data';
+import { RESIDENCE_ACCENT } from '../lib/nav';
 
 interface ChangeRequestItemCardProps {
   request: ChangeRequestRow;
@@ -17,7 +18,7 @@ export const ChangeRequestItemCard = ({
   actions,
 }: ChangeRequestItemCardProps) => (
   <ItemCard
-    accent="#0284c7"
+    accent={RESIDENCE_ACCENT}
     eyebrow={eyebrow}
     title={title}
     meta={request.reason}

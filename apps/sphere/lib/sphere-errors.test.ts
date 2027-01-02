@@ -127,5 +127,31 @@ describe('mapSphereDbError', () => {
       description:
         'Database access is not configured for this action. Please contact an administrator.',
     });
+    expect(mapSphereDbError('report', { code: '42501' })).toEqual({
+      ok: false,
+      title: 'Could not send report',
+      description: 'You do not have permission to report this post.',
+    });
+    expect(
+      mapSphereDbError('report', {
+        code: '42501',
+        message: 'permission denied for table sphere_reports',
+      }),
+    ).toEqual({
+      ok: false,
+      title: 'Could not send report',
+      description:
+        'Database access is not configured for this action. Please contact an administrator.',
+    });
+    expect(mapSphereDbError('report', { code: '23503' })).toEqual({
+      ok: false,
+      title: 'Could not send report',
+      description: 'That post could not be found.',
+    });
+    expect(mapSphereDbError('report', { code: '22P02' })).toEqual({
+      ok: false,
+      title: 'Could not send report',
+      description: 'Invalid post identifier.',
+    });
   });
 });

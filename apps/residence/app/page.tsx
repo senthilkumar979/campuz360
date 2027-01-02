@@ -33,7 +33,7 @@ import { BuildingNameCell } from '../components/BuildingNameCell';
 import { ChangeRequestItemCard } from '../components/ChangeRequestItemCard';
 import { loadChangeRequests } from '../lib/change-requests-data';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
-import { RESIDENCE_NAV } from '../lib/nav';
+import { RESIDENCE_ACCENT, RESIDENCE_NAV } from '../lib/nav';
 
 const ALERT_SORTS = ['title', 'created_at'] as const;
 const BUILDING_SORTS = ['name'] as const;
@@ -145,13 +145,13 @@ export default async function ResidenceHome({
   };
 
   return (
-    <ModuleChrome title="Residence" moduleId="residence" color="#0284c7" homeHref="/residence" currentPath="/residence" nav={RESIDENCE_NAV} permissions={permissions} {...inbox}>
+    <ModuleChrome title="Residence" moduleId="residence" color={RESIDENCE_ACCENT} homeHref="/residence" currentPath="/residence" nav={RESIDENCE_NAV} permissions={permissions} {...inbox}>
       <LandingHero
         kicker="Residence"
         title="Housing"
         description="See your room, request a change, and follow building alerts from housing staff."
         module="residence"
-        color="#0284c7"
+        color={RESIDENCE_ACCENT}
         aside={
           <>
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/75">Your room</p>
@@ -164,7 +164,7 @@ export default async function ResidenceHome({
       />
       <ItemCard
         className="mb-6"
-        accent="#0284c7"
+        accent={RESIDENCE_ACCENT}
         eyebrow="Assignment"
         title={assignment}
         meta={myAlloc ? 'Your current housing placement.' : 'Housing staff can assign a room from inventory.'}
@@ -178,13 +178,16 @@ export default async function ResidenceHome({
             <FormModal label="Request room change" className="group" icon="none">
               <CampusToastForm
                 action={roomChangeAction}
-                className="space-y-3"
+                className="w-full space-y-3"
                 loading="Submitting room change..."
                 success={{ title: 'Room change requested', description: 'Housing staff will review your request.' }}
                 error={{ title: 'Could not submit request', description: 'Please try again in a moment.' }}
               >
                 <Input name="reason" aria-label="Room change reason" placeholder="Request room change reason" required />
-                <DialogFormFooter primary={<Button type="submit">Submit request</Button>} />
+                <DialogFormFooter
+                  className="flex-col-reverse items-stretch sm:flex-row sm:items-center"
+                  primary={<Button type="submit" className="w-full sm:w-auto">Submit request</Button>}
+                />
               </CampusToastForm>
             </FormModal>
             <Button asChild variant="outline">
@@ -232,14 +235,17 @@ export default async function ResidenceHome({
               <FormModal inline label="Add building" title="Add building">
                 <CampusToastForm
                   action={createBuildingAction}
-                  className="space-y-3"
+                  className="w-full space-y-3"
                   loading="Adding building..."
                   success={{ title: 'Building added' }}
                   error={{ title: 'Could not add building', description: 'Please try again in a moment.' }}
                 >
                   <Input name="name" aria-label="New building name" placeholder="Building name" required />
                   <Input name="rooms" type="number" aria-label="New building room count" placeholder="Room count" defaultValue={10} />
-                  <DialogFormFooter primary={<Button type="submit">Add building</Button>} />
+                  <DialogFormFooter
+                    className="flex-col-reverse items-stretch sm:flex-row sm:items-center"
+                    primary={<Button type="submit" className="w-full sm:w-auto">Add building</Button>}
+                  />
                 </CampusToastForm>
               </FormModal>
             ) : null
@@ -248,7 +254,7 @@ export default async function ResidenceHome({
       ) : null}
       {(announcements ?? []).length || alertTotal > 0 ? (
         <section className="mb-6">
-          <div className="mb-3 flex items-end justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-xl font-extrabold tracking-tight">Building alerts</h2>
             <p className="text-sm text-mut">{alertTotal} alerts</p>
           </div>
@@ -273,7 +279,7 @@ export default async function ResidenceHome({
               {announcements.map((announcement) => (
                 <ItemCard
                   key={announcement.id}
-                  accent="#0284c7"
+                  accent={RESIDENCE_ACCENT}
                   eyebrow="Housing alert"
                   title={announcement.title}
                   meta={announcement.content}

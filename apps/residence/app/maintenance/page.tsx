@@ -27,7 +27,7 @@ import { reportMaintenanceAction } from '../actions';
 import { MaintenanceTicketActions } from '@/components/MaintenanceTicketActions';
 import { loadCampusInboxPreview } from '@/lib/inbox-preview';
 import { ticketStatusBadgeTone } from '@/lib/maintenance';
-import { RESIDENCE_NAV } from '@/lib/nav';
+import { RESIDENCE_ACCENT, RESIDENCE_NAV } from '@/lib/nav';
 
 export default async function MaintenancePage({
   searchParams,
@@ -71,7 +71,7 @@ export default async function MaintenancePage({
     <ModuleChrome
       title="Residence"
       moduleId="residence"
-      color="#0284c7"
+      color={RESIDENCE_ACCENT}
       homeHref="/residence"
       currentPath="/residence/maintenance"
       nav={RESIDENCE_NAV}
@@ -90,7 +90,7 @@ export default async function MaintenancePage({
           >
             <CampusToastForm
               action={reportMaintenanceAction}
-              className="space-y-4"
+              className="w-full space-y-4"
               loading="Reporting issue..."
               success={{
                 title: 'Issue reported',
@@ -124,7 +124,10 @@ export default async function MaintenancePage({
                 placeholder="Describe what is wrong"
               />
 
-              <DialogFormFooter primary={<Button type="submit">Report issue</Button>} />
+              <DialogFormFooter
+                className="flex-col-reverse items-stretch sm:flex-row sm:items-center"
+                primary={<Button type="submit" className="w-full sm:w-auto">Report issue</Button>}
+              />
             </CampusToastForm>
           </FormDrawer>
         }
@@ -147,7 +150,7 @@ export default async function MaintenancePage({
           {tickets.map((ticket) => (
             <ItemCard
               key={ticket.id}
-              accent="#0284c7"
+              accent={RESIDENCE_ACCENT}
               eyebrow={ticket.location}
               title={ticket.title}
               meta={<RichTextView value={ticket.description} />}

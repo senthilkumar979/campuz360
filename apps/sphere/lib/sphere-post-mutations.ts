@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient, getUser, getUserPermissions } from '@campuz360/auth/server';
 import { campusFail, campusOk, richTextToPlain, sanitizeRichText } from '@campuz360/ui';
 import { canModerateCommunity, ensureActiveMembership, readUuid } from './action-guards';
+import { submitPostReport } from './sphere-reports';
 
 export async function decideJoin(formData: FormData) {
   const user = await getUser();
@@ -128,21 +129,5 @@ export async function deletePost(formData: FormData) {
 }
 
 export async function reportPost(formData: FormData) {
-  const user = await getUser();
-  if (!user) return campusFail('Sign in required');
-  const postId = readUuid(formData, 'postId');
-  const reason = String(formData.get('reason') ?? 'spam').trim();
-  if (!reason || reason.length > 500) return campusFail('Could not send report');
-
-  const supabase = await createClient();
-  const { error } = await supabase.from('sphere_reports').insert({
-    post_id: postId,
-    reporter_id: user.id,
-    reason,
-  });
-  if (error) return campusFail('Could not send report');
-  return campusOk('Report received', {
-    tone: 'info',
-    description: 'Moderators will review this post.',
-  });
+  return submitPostReport(formData);
 }

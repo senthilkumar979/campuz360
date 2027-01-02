@@ -55,14 +55,15 @@ export function CommunityFeed({
       ) : (
         <div className="space-y-4">
           {posts.map((post) => (
-            <CommunityPostCard
-              key={post.id}
-              post={post}
-              communityId={communityId}
-              canEdit={canModerate || post.author_id === userId}
-              canDelete={canModerate || post.author_id === userId}
-              canComment={isActiveMember}
-            />
+            <div key={post.id} id={`post-${post.id}`} className="scroll-mt-24">
+              <CommunityPostCard
+                post={post}
+                communityId={communityId}
+                canEdit={canModerate || post.author_id === userId}
+                canDelete={canModerate || post.author_id === userId}
+                canComment={isActiveMember}
+              />
+            </div>
           ))}
         </div>
       )}

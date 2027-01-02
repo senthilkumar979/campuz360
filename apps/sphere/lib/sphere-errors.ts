@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { campusFail, type CampusActionFail } from '@campuz360/ui';
 
-export type SphereErrorContext = 'community' | 'membership' | 'join' | 'leave' | 'post';
+export type SphereErrorContext = 'community' | 'membership' | 'join' | 'leave' | 'post' | 'report';
 
 export type SphereDbError = { code?: string | null; message?: string | null } | null | undefined;
 
@@ -13,12 +13,17 @@ const ERROR_TITLES: Record<SphereErrorContext, string> = {
   join: 'Could not join community',
   leave: 'Could not leave community',
   post: 'Could not publish post',
+  report: 'Could not send report',
 };
 
-export function parseCommunityId(raw: FormDataEntryValue | null): string | null {
+export function parseSphereUuid(raw: FormDataEntryValue | null): string | null {
   if (typeof raw !== 'string') return null;
   const parsed = uuidSchema.safeParse(raw.trim());
   return parsed.success ? parsed.data : null;
+}
+
+export function parseCommunityId(raw: FormDataEntryValue | null): string | null {
+  return parseSphereUuid(raw);
 }
 
 export function formatCommunityValidationError(error: z.ZodError): string {
@@ -81,6 +86,7 @@ export function mapSphereDbError(
     }
     if (context === 'join') return campusFail(title, 'You do not have permission to join this community.');
     if (context === 'leave') return campusFail(title, 'You do not have permission to leave this community.');
+    if (context === 'report') return campusFail(title, 'You do not have permission to report this post.');
     return campusFail(title, 'Join this community before posting.');
   }
 
@@ -88,11 +94,17 @@ export function mapSphereDbError(
     if (context === 'community') {
       return campusFail(title, 'Your profile could not be found. Please sign in again.');
     }
+    if (context === 'report') {
+      return campusFail(title, 'That post could not be found.');
+    }
     return campusFail(title, 'That community could not be found.');
   }
 
   if (code === '22P02') {
-    return campusFail(title, 'Invalid community identifier.');
+    return campusFail(
+      title,
+      context === 'report' ? 'Invalid post identifier.' : 'Invalid community identifier.',
+    );
   }
 
   return campusFail(title, 'Please try again in a moment.');
