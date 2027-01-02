@@ -16,6 +16,7 @@ import { CommunityFeed } from '@/components/CommunityFeed';
 import type { CommunityPost } from '@/components/CommunityPostCard';
 import { JoinRequestsPanel, type PendingMembership } from '@/components/JoinRequestsPanel';
 import { LeaveCommunityForm } from '@/components/LeaveCommunityForm';
+import { LeaveRequestsPanel, type PendingLeaveRequest } from '@/components/LeaveRequestsPanel';
 import { NewPostDrawer } from '@/components/NewPostDrawer';
 import { ReportsPanel } from '@/components/ReportsPanel';
 import { hasModeratorAccess } from '@/lib/action-guards';
@@ -40,6 +41,7 @@ export default async function CommunityPage({
   const [
     { data: membership, error: membershipError },
     { data: community, error: communityError },
+    { data: ownPendingLeave },
     permissions,
   ] = await Promise.all([
     supabase
@@ -49,6 +51,13 @@ export default async function CommunityPage({
       .eq('user_id', user.id)
       .maybeSingle(),
     supabase.from('sphere_communities').select('*').eq('id', id).maybeSingle(),
+    supabase
+      .from('sphere_leave_requests')
+      .select('id')
+      .eq('community_id', id)
+      .eq('user_id', user.id)
+      .eq('status', 'pending')
+      .maybeSingle(),
     getUserPermissions(user.id),
   ]);
   if (membershipError) throw new Error('Could not load your community membership.');
@@ -82,18 +91,31 @@ export default async function CommunityPage({
   }
 
   let pendingRequests: PendingMembership[] = [];
+  let pendingLeaveRequests: PendingLeaveRequest[] = [];
   let reports: CommunityReport[] = [];
   if (canModerate) {
-    const [{ data: pending, error: pendingError }, communityReports] = await Promise.all([
+    const [
+      { data: pending, error: pendingError },
+      { data: leavePending, error: leavePendingError },
+      communityReports,
+    ] = await Promise.all([
       supabase
         .from('sphere_memberships')
         .select('*, profiles:user_id(display_name)')
         .eq('community_id', id)
         .eq('status', 'pending'),
+      supabase
+        .from('sphere_leave_requests')
+        .select('id, user_id, reason, requested_at, profiles:user_id(display_name)')
+        .eq('community_id', id)
+        .eq('status', 'pending')
+        .order('requested_at', { ascending: true }),
       loadCommunityReports(supabase, id),
     ]);
     if (pendingError) throw new Error('Could not load community join requests.');
+    if (leavePendingError) throw new Error('Could not load community leave requests.');
     pendingRequests = (pending ?? []) as PendingMembership[];
+    pendingLeaveRequests = (leavePending ?? []) as PendingLeaveRequest[];
     reports = communityReports;
   }
   const inbox = await loadCampusInboxPreview(user.id);
@@ -116,7 +138,11 @@ export default async function CommunityPage({
         actions={
           isActiveMember ? (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <LeaveCommunityForm communityId={id} communityName={community.name} />
+              <LeaveCommunityForm
+                communityId={id}
+                communityName={community.name}
+                hasPendingLeave={Boolean(ownPendingLeave)}
+              />
               <NewPostDrawer communityId={id} />
             </div>
           ) : null
@@ -139,6 +165,10 @@ export default async function CommunityPage({
       {canModerate ? (
         <>
           <JoinRequestsPanel communityName={community.name} pendingRequests={pendingRequests} />
+          <LeaveRequestsPanel
+            communityName={community.name}
+            pendingLeaveRequests={pendingLeaveRequests}
+          />
           <ReportsPanel communityId={id} reports={reports} />
         </>
       ) : null}

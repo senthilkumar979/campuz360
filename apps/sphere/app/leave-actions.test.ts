@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMUNITY_ID, USER_ID, fd } from './test-helpers';
 
 const OTHER_USER_ID = '44444444-4444-4444-8444-444444444444';
+const REQUEST_ID = '55555555-5555-4555-8555-555555555555';
 const { revalidatePathMock, getUserMock, userHasPermissionMock, createClientMock } = vi.hoisted(() => ({
   revalidatePathMock: vi.fn(),
   getUserMock: vi.fn(),
@@ -17,7 +18,7 @@ vi.mock('@campuz360/auth/server', () => ({
   createClient: createClientMock,
 }));
 
-import { leaveCommunityAction } from './actions';
+import { decideLeaveRequestAction, leaveCommunityAction } from './actions';
 
 type QueryResult = { data?: unknown; count?: number | null; error?: { code?: string; message?: string } | null };
 
@@ -32,102 +33,119 @@ function makeQuery(result: QueryResult) {
   return chain;
 }
 
-function mockClient(opts: { community?: QueryResult; membership?: QueryResult; otherMods?: QueryResult; deleted?: QueryResult } = {}) {
-  const deleteMock = vi.fn(() => makeQuery(opts.deleted ?? { data: [{ id: 'm-1' }], error: null }));
+function mockLeaveClient(opts: {
+  community?: QueryResult;
+  membership?: QueryResult;
+  otherMods?: QueryResult;
+  inserted?: QueryResult;
+  rpcResult?: QueryResult;
+} = {}) {
+  const insertMock = vi.fn(() => makeQuery(opts.inserted ?? { data: null, error: null }));
+  const rpcMock = vi.fn().mockResolvedValue(opts.rpcResult ?? { data: null, error: null });
   let membershipSelects = 0;
   const community = opts.community ?? { data: { id: COMMUNITY_ID, name: 'Robotics', created_by: OTHER_USER_ID }, error: null };
   const membership = opts.membership ?? { data: { id: 'm-1', role: 'member', status: 'active' }, error: null };
   createClientMock.mockResolvedValue({
-    from: vi.fn((table: string) =>
-      table === 'sphere_communities'
-        ? { select: vi.fn(() => makeQuery(community)) }
-        : {
-            select: vi.fn(() => makeQuery(++membershipSelects === 1 ? membership : (opts.otherMods ?? { count: 0, error: null }))),
-            delete: deleteMock,
-          },
-    ),
+    rpc: rpcMock,
+    from: vi.fn((table: string) => {
+      if (table === 'sphere_communities') return { select: vi.fn(() => makeQuery(community)) };
+      if (table === 'sphere_leave_requests') return { insert: insertMock };
+      return {
+        select: vi.fn(() => makeQuery(++membershipSelects === 1 ? membership : (opts.otherMods ?? { count: 0, error: null }))),
+      };
+    }),
   });
-  return { deleteMock };
+  return { insertMock, rpcMock };
 }
 
-describe('leaveCommunityAction (SPH-04)', () => {
+describe('SPH-07 leaveCommunityAction & decideLeaveRequestAction', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getUserMock.mockResolvedValue({ id: USER_ID });
     userHasPermissionMock.mockResolvedValue(true);
   });
 
-  it('rejects unauthenticated, unauthorized, and invalid requests', async () => {
+  it('rejects missing, blank, or oversized leave reasons and unauthorized callers', async () => {
     getUserMock.mockResolvedValue(null);
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({ ok: false, title: 'Sign in required' });
-    expect(createClientMock).not.toHaveBeenCalled();
+    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'Moving away' }))).toEqual({
+      ok: false, title: 'Sign in required',
+    });
 
     getUserMock.mockResolvedValue({ id: USER_ID });
-    expect(await leaveCommunityAction(fd({ communityId: 'bad-id' }))).toEqual({
-      ok: false, title: 'Could not leave community', description: 'Invalid community identifier.',
-    });
+    for (const bad of ['', '   ', 'ab', 'x'.repeat(501)]) {
+      expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: bad }))).toEqual({
+        ok: false, title: 'Could not submit leave request', description: 'Provide a reason between 3 and 500 characters.',
+      });
+    }
+    expect(createClientMock).not.toHaveBeenCalled();
 
     userHasPermissionMock.mockResolvedValue(false);
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-      ok: false, title: 'Could not leave community', description: 'You do not have permission to leave this community.',
+    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'Schedule conflict' }))).toEqual({
+      ok: false, title: 'Could not submit leave request', description: 'You do not have permission to request leaving.',
     });
-    expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  it('blocks missing community, non-members, pending, and rejected memberships', async () => {
-    mockClient({ community: { data: null, error: null } });
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-      ok: false, title: 'Could not leave community', description: 'That community could not be found.',
+  it('blocks non-active members, creators, and sole moderators from submitting leave requests', async () => {
+    mockLeaveClient({ membership: { data: { id: 'm-1', role: 'member', status: 'inactive' }, error: null } });
+    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'No longer active' }))).toEqual({
+      ok: false, title: 'Could not submit leave request', description: 'You are not an active member of this community.',
     });
 
-    for (const status of [null, 'pending', 'rejected'] as const) {
-      const { deleteMock } = mockClient({ membership: { data: status ? { id: 'm-1', role: 'member', status } : null, error: null } });
-      expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-        ok: false, title: 'Could not leave community', description: 'You are not an active member of this community.',
-      });
-      expect(deleteMock).not.toHaveBeenCalled();
-    }
+    mockLeaveClient({ community: { data: { id: COMMUNITY_ID, name: 'Robotics', created_by: USER_ID }, error: null } });
+    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'Graduating' }))).toEqual({
+      ok: false, title: 'Could not submit leave request', description: 'You created this community. Transfer ownership before leaving.',
+    });
+
+    mockLeaveClient({ membership: { data: { id: 'm-1', role: 'moderator', status: 'active' }, error: null }, otherMods: { count: 0, error: null } });
+    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'Busy semester' }))).toEqual({
+      ok: false, title: 'Could not submit leave request', description: 'You are the only moderator. Assign or transfer moderator duties before leaving.',
+    });
   });
 
-  it('blocks creator and sole moderator with clear transfer-required errors', async () => {
-    const creator = mockClient({ community: { data: { id: COMMUNITY_ID, name: 'Robotics', created_by: USER_ID }, error: null } });
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-      ok: false, title: 'Could not leave community', description: 'You created this community. Transfer ownership before leaving.',
+  it('creates a pending leave request without deactivating membership and notifies requester', async () => {
+    const { insertMock, rpcMock } = mockLeaveClient();
+    const res = await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'Graduating this term' }));
+    expect(insertMock).toHaveBeenCalledWith({
+      community_id: COMMUNITY_ID,
+      membership_id: 'm-1',
+      user_id: USER_ID,
+      reason: 'Graduating this term',
     });
-    expect(creator.deleteMock).not.toHaveBeenCalled();
-
-    const soleMod = mockClient({ membership: { data: { id: 'm-1', role: 'moderator', status: 'active' }, error: null }, otherMods: { count: 0, error: null } });
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-      ok: false, title: 'Could not leave community', description: 'You are the only moderator. Assign or transfer moderator duties before leaving.',
-    });
-    expect(soleMod.deleteMock).not.toHaveBeenCalled();
-  });
-
-  it('allows active members and non-sole moderators to leave and handles 0-row RLS blocks', async () => {
-    const member = mockClient();
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({ ok: true, title: 'Left community', description: 'Robotics' });
-    expect(member.deleteMock).toHaveBeenCalledTimes(1);
-    expect(revalidatePathMock).toHaveBeenCalledWith('/sphere');
+    expect(rpcMock).toHaveBeenCalledWith('create_notification', expect.objectContaining({
+      p_user_id: USER_ID,
+      p_title: 'Leave request submitted',
+    }));
+    expect(res).toMatchObject({ ok: true, title: 'Leave request submitted', tone: 'warning' });
     expect(revalidatePathMock).toHaveBeenCalledWith(`/sphere/communities/${COMMUNITY_ID}`);
 
-    const coMod = mockClient({ membership: { data: { id: 'm-1', role: 'moderator', status: 'active' }, error: null }, otherMods: { count: 1, error: null } });
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({ ok: true, title: 'Left community', description: 'Robotics' });
-    expect(coMod.deleteMock).toHaveBeenCalledTimes(1);
-
-    mockClient({ deleted: { data: [], error: null } });
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-      ok: false,
-      title: 'Could not leave community',
-      description: 'Your membership could not be removed. Transfer ownership or moderator duties first, or refresh and try again.',
+    mockLeaveClient({ inserted: { error: { code: '23505' } } });
+    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID, reason: 'Duplicate' }))).toEqual({
+      ok: false, title: 'Could not submit leave request', description: 'You already have a pending leave request for this community.',
     });
   });
 
-  it('maps database errors returned on delete', async () => {
-    mockClient({ deleted: { data: null, error: { code: '42501', message: 'permission denied for table sphere_memberships' } } });
-    expect(await leaveCommunityAction(fd({ communityId: COMMUNITY_ID }))).toEqual({
-      ok: false,
-      title: 'Could not leave community',
-      description: 'Database access is not configured for this action. Please contact an administrator.',
+  it('decides leave requests via RPC, handles concurrent/auth errors, and survives notification failure', async () => {
+    expect(await decideLeaveRequestAction(fd({ requestId: 'bad', decision: 'approve' }))).toEqual({
+      ok: false, title: 'Could not update leave request', description: 'Invalid leave request identifier.',
     });
+
+    const rpcMock = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { code: 'P0001', message: 'Leave request has already been decided' } })
+      .mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'You are not allowed to review this leave request' } })
+      .mockResolvedValueOnce({ data: [{ request_id: REQUEST_ID, community_id: COMMUNITY_ID, requester_id: OTHER_USER_ID, decision: 'approved' }], error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: '500', message: 'notify failed' } });
+    createClientMock.mockResolvedValue({ rpc: rpcMock });
+
+    expect(await decideLeaveRequestAction(fd({ requestId: REQUEST_ID, decision: 'approve' }))).toEqual({
+      ok: false, title: 'Could not update leave request', description: 'Leave request has already been decided',
+    });
+    expect(await decideLeaveRequestAction(fd({ requestId: REQUEST_ID, decision: 'reject' }))).toEqual({
+      ok: false, title: 'Could not update leave request', description: 'You are not allowed to review this leave request',
+    });
+
+    const okRes = await decideLeaveRequestAction(fd({ requestId: REQUEST_ID, decision: 'approve', decisionNote: 'Approved' }));
+    expect(okRes).toEqual({ ok: true, title: 'Leave request approved', tone: 'success' });
+    expect(rpcMock).toHaveBeenNthCalledWith(3, 'sphere_decide_leave_request', { p_request_id: REQUEST_ID, p_decision: 'approve', p_decision_note: 'Approved' });
+    expect(rpcMock).toHaveBeenNthCalledWith(4, 'create_notification', expect.objectContaining({ p_user_id: OTHER_USER_ID, p_title: 'Leave request approved' }));
   });
 });

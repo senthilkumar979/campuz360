@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { campusFail, type CampusActionFail } from '@campuz360/ui';
 
-export type SphereErrorContext = 'community' | 'membership' | 'join' | 'leave' | 'post' | 'report';
+export type SphereErrorContext =
+  | 'community'
+  | 'membership'
+  | 'join'
+  | 'leave'
+  | 'leave_decision'
+  | 'post'
+  | 'report';
 
 export type SphereDbError = { code?: string | null; message?: string | null } | null | undefined;
 
@@ -11,7 +18,8 @@ const ERROR_TITLES: Record<SphereErrorContext, string> = {
   community: 'Could not create community',
   membership: 'Could not finish community setup',
   join: 'Could not join community',
-  leave: 'Could not leave community',
+  leave: 'Could not submit leave request',
+  leave_decision: 'Could not update leave request',
   post: 'Could not publish post',
   report: 'Could not send report',
 };
@@ -49,7 +57,15 @@ export function existingMembershipMessage(status: string): string {
   if (status === 'active') return 'You are already a member of this community.';
   if (status === 'pending') return 'Your join request is already pending moderator approval.';
   if (status === 'rejected') return 'Your previous join request was declined.';
+  if (status === 'inactive') return 'You previously left this community.';
   return 'You already have a membership record for this community.';
+}
+
+export function validateLeaveReason(raw: FormDataEntryValue | null): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (trimmed.length < 3 || trimmed.length > 500) return null;
+  return trimmed;
 }
 
 const MISSING_PRIVILEGE_RE = /permission denied for (table|relation|schema|sequence)/i;
@@ -67,6 +83,9 @@ export function mapSphereDbError(
 
   if (code === '23505') {
     if (context === 'community') return campusFail(title, 'A community with this name already exists.');
+    if (context === 'leave') {
+      return campusFail(title, 'You already have a pending leave request for this community.');
+    }
     if (context === 'join' || context === 'membership') {
       return campusFail(title, 'You already have a membership record for this community.');
     }

@@ -130,4 +130,18 @@ describe('createCommunityAction & joinCommunityAction (SPH-01)', () => {
       description: 'You are already a member of this community.',
     });
   });
+
+  it('allows inactive former members to rejoin public (active) or private (pending) communities', async () => {
+    const updateMock = vi.fn(() => makeChain({ data: { id: 'm-1' }, error: null }));
+    createClientMock.mockResolvedValue({
+      from: vi.fn((table: string) =>
+        table === 'sphere_communities'
+          ? { select: vi.fn(() => makeChain({ data: { id: COMMUNITY_ID, is_private: true }, error: null })) }
+          : { select: vi.fn(() => makeChain({ data: { id: 'm-1', status: 'inactive' }, error: null })), update: updateMock },
+      ),
+    });
+    const res = await joinCommunityAction(fd({ communityId: COMMUNITY_ID }));
+    expect(updateMock).toHaveBeenCalledWith({ status: 'pending', role: 'member' });
+    expect(res).toMatchObject({ ok: true, title: 'Join request sent', tone: 'warning' });
+  });
 });

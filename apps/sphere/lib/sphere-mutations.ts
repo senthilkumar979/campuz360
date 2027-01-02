@@ -65,21 +65,32 @@ export async function joinCommunity(formData: FormData) {
   if (!community) return campusFail('Could not join community', 'That community could not be found.');
   const { data: existing, error: existingError } = await supabase
     .from('sphere_memberships')
-    .select('status')
+    .select('id, status')
     .eq('community_id', communityId)
     .eq('user_id', user.id)
     .maybeSingle();
   if (existingError) return mapSphereDbError('join', existingError);
+  const nextStatus = community.is_private ? 'pending' : 'active';
   if (existing) {
-    return campusFail('Could not join community', existingMembershipMessage(existing.status));
+    if (existing.status !== 'inactive') {
+      return campusFail('Could not join community', existingMembershipMessage(existing.status));
+    }
+    const { data: rejoined, error: rejoinError } = await supabase
+      .from('sphere_memberships')
+      .update({ status: nextStatus, role: 'member' })
+      .eq('id', existing.id).eq('user_id', user.id).eq('status', 'inactive')
+      .select('id').maybeSingle();
+    if (rejoinError) return mapSphereDbError('join', rejoinError);
+    if (!rejoined) return campusFail('Could not join community', 'Please refresh and try again.');
+  } else {
+    const { error } = await supabase.from('sphere_memberships').insert({
+      community_id: communityId,
+      user_id: user.id,
+      role: 'member',
+      status: nextStatus,
+    });
+    if (error) return mapSphereDbError('join', error);
   }
-  const { error } = await supabase.from('sphere_memberships').insert({
-    community_id: communityId,
-    user_id: user.id,
-    role: 'member',
-    status: community.is_private ? 'pending' : 'active',
-  });
-  if (error) return mapSphereDbError('join', error);
   revalidatePath('/sphere');
   revalidatePath(`/sphere/communities/${communityId}`);
   if (community.is_private) {

@@ -18,33 +18,52 @@ export async function loadCommunitiesDirectory({
   to: number;
 }) {
   const supabase = await createClient();
-  let query = supabase
-    .from('sphere_communities')
-    .select('*, sphere_memberships(count)', { count: 'exact' })
-    .order(sort, { ascending: dir === 'asc' })
-    .range(from, to);
-  if (q) query = query.ilike('name', `%${q}%`);
+  const buildCommunitiesQuery = (selectClause: string) => {
+    let query = supabase
+      .from('sphere_communities')
+      .select(selectClause, { count: 'exact' })
+      .order(sort, { ascending: dir === 'asc' })
+      .range(from, to);
+    if (q) query = query.ilike('name', `%${q}%`);
+    return query;
+  };
 
   const [
-    { data: communities, count, error: communitiesError },
+    initialCommunitiesResult,
     permissions,
     { data: memberships, error: membershipsError },
   ] = await Promise.all([
-    query,
+    buildCommunitiesQuery('*, sphere_memberships(count)'),
     getUserPermissions(userId),
     supabase.from('sphere_memberships').select('community_id, status').eq('user_id', userId),
   ]);
-  if (communitiesError) throw new Error('Could not load communities.');
-  if (membershipsError) throw new Error('Could not load your community memberships.');
+
+  let { data: communities, count, error: communitiesError } = initialCommunitiesResult;
+  if (communitiesError) {
+    const fallback = await buildCommunitiesQuery('*');
+    if (!fallback.error) {
+      communities = fallback.data;
+      count = fallback.count;
+      communitiesError = null;
+    }
+  }
 
   const membershipStatusByCommunity = new Map(
     (memberships ?? []).map(({ community_id, status }) => [community_id, status]),
   );
 
+  const directoryError = communitiesError ?? membershipsError;
+
   return {
-    communities: (communities ?? []) as CommunityRow[],
+    communities: ((communities ?? []) as unknown) as CommunityRow[],
     totalCount: count ?? 0,
     permissions,
     membershipStatusByCommunity,
+    loadError: directoryError
+      ? directoryError.message ||
+        (communitiesError
+          ? 'Could not load communities. Please try again in a moment.'
+          : 'Could not load your community memberships.')
+      : null,
   };
 }

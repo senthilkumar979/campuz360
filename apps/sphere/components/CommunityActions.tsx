@@ -15,6 +15,7 @@ export function MembershipStatusBadge({ status }: { status?: string | null }) {
   if (status === 'pending') return <Badge tone="warn">Request pending</Badge>;
   if (status === 'active') return <Badge tone="success">Joined</Badge>;
   if (status === 'rejected') return <Badge tone="warn">Request declined</Badge>;
+  if (status === 'inactive') return <Badge tone="warn">Left community</Badge>;
   return null;
 }
 

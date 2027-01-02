@@ -113,7 +113,7 @@ describe('mapSphereDbError', () => {
     });
     expect(mapSphereDbError('leave', { code: '42501' })).toEqual({
       ok: false,
-      title: 'Could not leave community',
+      title: 'Could not submit leave request',
       description: 'You do not have permission to leave this community.',
     });
     expect(
@@ -123,7 +123,7 @@ describe('mapSphereDbError', () => {
       }),
     ).toEqual({
       ok: false,
-      title: 'Could not leave community',
+      title: 'Could not submit leave request',
       description:
         'Database access is not configured for this action. Please contact an administrator.',
     });

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getUser } from '@campuz360/auth/server';
 import { shellUrl, NEXUS_LOGIN_PATH } from '@campuz360/auth';
 import {
+  EmptyState,
   LandingHero,
   ListPagination,
   ListToolbar,
@@ -47,7 +48,7 @@ export default async function SphereHome({
   const dir = parseSortDir(params.dir, 'desc');
   const { from, to } = listRange(page, pageSize);
 
-  const { communities, totalCount, permissions, membershipStatusByCommunity } =
+  const { communities, totalCount, permissions, membershipStatusByCommunity, loadError } =
     await loadCommunitiesDirectory({ userId: user.id, q, sort, dir, from, to });
 
   const totalPages = listTotalPages(totalCount, pageSize);
@@ -123,14 +124,18 @@ export default async function SphereHome({
         noun="communities"
         hidden={{ q, view, sort, dir }}
       />
-      <CommunitiesList
-        communities={communities}
-        membershipStatusByCommunity={membershipStatusByCommunity}
-        view={view}
-        sort={sort}
-        dir={dir}
-        sortHref={sortHref}
-      />
+      {loadError ? (
+        <EmptyState title="Could not load communities" description={loadError} />
+      ) : (
+        <CommunitiesList
+          communities={communities}
+          membershipStatusByCommunity={membershipStatusByCommunity}
+          view={view}
+          sort={sort}
+          dir={dir}
+          sortHref={sortHref}
+        />
+      )}
       <ListPagination
         pathname="/sphere"
         page={page}
