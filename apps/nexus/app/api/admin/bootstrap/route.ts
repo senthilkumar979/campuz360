@@ -1,11 +1,16 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@campuz360/auth/server';
+import { getSupabaseEnv } from '@campuz360/auth';
 import { bootstrapAdminSchema } from '@/lib/admin-grants';
 import {
   getActiveSessionUser,
   mapAdminRpcError,
   verifyBootstrapSecret,
 } from '@/lib/admin-grants-server';
+
+interface RpcErrorPayload {
+  code?: string;
+  message?: string;
+}
 
 export async function POST(request: Request) {
   if (!process.env.ADMIN_BOOTSTRAP_SECRET || process.env.ADMIN_BOOTSTRAP_SECRET.length < 16) {
@@ -20,6 +25,17 @@ export async function POST(request: Request) {
   const user = await getActiveSessionUser();
   if (!user) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+  }
+
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) {
+    return NextResponse.json(
+      {
+        error:
+          'Server bootstrap requires SUPABASE_SERVICE_ROLE_KEY, or execute bootstrap_initial_admin from the trusted Supabase SQL Editor.',
+      },
+      { status: 503 },
+    );
   }
 
   let body: unknown;
@@ -37,18 +53,33 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createClient();
-  const { data: grantedCount, error } = await supabase.rpc('bootstrap_initial_admin', {
-    p_target_user_id: parsed.data.targetUserId,
-    p_secret: providedSecret,
-    p_reason: parsed.data.reason,
+  const { url } = getSupabaseEnv();
+  const rpcResponse = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/bootstrap_initial_admin`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+    },
+    body: JSON.stringify({
+      p_target_user_id: parsed.data.targetUserId,
+      p_secret: providedSecret,
+      p_reason: parsed.data.reason,
+    }),
   });
 
-  if (error) {
-    const mapped = mapAdminRpcError(error);
+  if (!rpcResponse.ok) {
+    let rpcError: RpcErrorPayload | null = null;
+    try {
+      rpcError = (await rpcResponse.json()) as RpcErrorPayload;
+    } catch {
+      rpcError = null;
+    }
+    const mapped = mapAdminRpcError(rpcError);
     return NextResponse.json({ error: mapped.message, code: mapped.code }, { status: mapped.status });
   }
 
+  const grantedCount = (await rpcResponse.json()) as number;
   return NextResponse.json({
     ok: true,
     targetUserId: parsed.data.targetUserId,

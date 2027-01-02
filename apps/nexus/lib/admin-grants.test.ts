@@ -144,5 +144,18 @@ describe('admin-grants schemas and helpers', () => {
     expect(sql).toContain("v_safe_meta || jsonb_build_object('resource', left(coalesce(p_resource, 'unknown'), 120))");
     expect(sql).toContain('revoke execute on function public.bootstrap_initial_admin(uuid, text, text) from public, anon;');
     expect(sql).toContain('revoke execute on function public.log_admin_security_read(text, jsonb) from public, anon;');
+
+    const revokeSql = readFileSync(
+      resolve(process.cwd(), '../../supabase/migrations/20270102182000_nexus_revoke_bootstrap_exec.sql'),
+      'utf8',
+    );
+    expect(revokeSql).toContain(
+      'revoke execute on function public.bootstrap_initial_admin(uuid, text, text) from public, anon, authenticated;',
+    );
+    expect(revokeSql).toContain(
+      'grant execute on function public.bootstrap_initial_admin(uuid, text, text) to service_role;',
+    );
+    expect(revokeSql).toContain("auth.role() = 'service_role'");
+    expect(revokeSql).toContain('auth.uid() is null and auth.role() is null');
   });
 });

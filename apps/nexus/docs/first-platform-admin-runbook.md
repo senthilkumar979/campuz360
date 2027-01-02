@@ -21,7 +21,8 @@ Apply migrations strictly in timestamp order before bootstrapping:
 1. Baseline identity & module migrations (`20261114*` through `20261228*`)
 2. `20270102124500_nexus_admin_grants.sql` — creates `admin_permission_grants`, `admin_bootstrap_state`, RLS, and RPCs
 3. `20270102133000_nexus_admin_rls_enforcement.sql` — replaces legacy `nexus.admin`/`nexus.audit` RLS policies, protects the final active global `manage_admins` holder from suspension, and guards `platform_admin` role assignments
-4. `20270102134000_nexus_admin_security_hardening.sql` — enforces active caller profile on `bootstrap_initial_admin`, blocks direct forgery of `admin.*` audit actions, and prevents `p_meta` from overwriting `resource` in `log_admin_security_read`
+4. `20270102134000_nexus_admin_security_hardening.sql` — blocks direct forgery of `admin.*` audit actions and prevents `p_meta` from overwriting `resource` in `log_admin_security_read`
+5. `20270102182000_nexus_revoke_bootstrap_exec.sql` — revokes `EXECUTE` on `bootstrap_initial_admin` from `public`, `anon`, and `authenticated`, restricting it to trusted `service_role` or SQL Editor contexts
 
 Do **not** leave `20270102133000` applied without immediately completing Step 2 below, or existing admins will have no active `admin_permission_grants` rows.
 
@@ -46,7 +47,18 @@ set secret_hash = encode(extensions.digest(convert_to('<BOOTSTRAP_SECRET>', 'utf
 where id = 1 and completed_at is null;
 ```
 
-4. **Execute bootstrap once**: Sign in to Nexus with an active account and call `POST /nexus/api/admin/bootstrap` with header `x-bootstrap-secret: <BOOTSTRAP_SECRET>` and JSON body:
+4. **Execute bootstrap once** using either trusted path:
+   - **Trusted Supabase SQL Editor (preferred — requires no app key):**
+
+```sql
+select public.bootstrap_initial_admin(
+  '<USER_UUID>'::uuid,
+  '<BOOTSTRAP_SECRET>',
+  'Initial platform administrator bootstrap'
+);
+```
+
+   - **Trusted server API (`POST /nexus/api/admin/bootstrap`):** requires both `ADMIN_BOOTSTRAP_SECRET` and the server-only `SUPABASE_SERVICE_ROLE_KEY` set on the Nexus server runtime (never `NEXT_PUBLIC_`, never in browser bundles). Sign in with an active account and send header `x-bootstrap-secret: <BOOTSTRAP_SECRET>` with JSON body:
 
 ```json
 {
@@ -59,10 +71,10 @@ On success (`200`), all five capabilities are inserted into `public.admin_permis
 
 5. **Verify access and disable bootstrap env**:
    - Confirm the target account can open `/nexus/admin/administrators`, `/nexus/admin/roles`, `/nexus/admin/orgs`, `/nexus/admin/audit`, and `/nexus/directory` admin controls.
-   - Immediately remove `ADMIN_BOOTSTRAP_SECRET` from the Nexus deployment environment (returns `404` when unset).
+   - Immediately remove `ADMIN_BOOTSTRAP_SECRET` (and `SUPABASE_SERVICE_ROLE_KEY`, if temporarily set for bootstrap) from the Nexus deployment environment (`POST /nexus/api/admin/bootstrap` returns `404` when `ADMIN_BOOTSTRAP_SECRET` is unset).
 
-> [!IMPORTANT] Architectural decision on `bootstrap_initial_admin`
-> Because Nexus intentionally avoids a `SUPABASE_SERVICE_ROLE_KEY` client, `EXECUTE` on `public.bootstrap_initial_admin` remains granted to `authenticated` (revoked from `public` and `anon`). The API route performs constant-time `timingSafeEqual` verification, **but that check does not protect direct PostgREST RPC calls** — the database function enforces an active caller profile (`profiles.is_active = true`), SHA-256 hash equality (`<>`), advisory locks, one-time `completed_at` lock, and wipes `secret_hash` on completion. Moving `EXECUTE` to `service_role` only requires a mentor-approved server-only privileged client.
+> [!IMPORTANT] Bootstrap privilege boundary
+> `EXECUTE` on `public.bootstrap_initial_admin` is **revoked from `public`, `anon`, and `authenticated`**, and granted only to `service_role` (plus direct SQL Editor sessions where `auth.uid()` and `auth.role()` are `NULL`). Signed-in browser or PostgREST clients cannot call it directly.
 
 ## 3. Emergency last-admin recovery (break-glass)
 

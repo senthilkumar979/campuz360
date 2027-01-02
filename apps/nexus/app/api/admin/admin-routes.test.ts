@@ -136,46 +136,80 @@ describe('AUT-05 admin API routes', () => {
     expect(res.status).toBe(409);
   });
 
-  it('allows bootstrap once with server secret and blocks disabled or replayed calls', async () => {
-    delete process.env.ADMIN_BOOTSTRAP_SECRET;
-    const disabled = await bootstrapAdmin(
-      new Request('http://localhost/api/admin/bootstrap', { method: 'POST', body: JSON.stringify({ targetUserId: TEACHER_ID }) }),
-    );
-    expect(disabled.status).toBe(404);
+  it('allows bootstrap once via server-only service_role fetch and blocks disabled, unconfigured, or replayed calls', async () => {
+    const originalServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
-    process.env.ADMIN_BOOTSTRAP_SECRET = SECRET;
-    mocks.createClient.mockResolvedValue(createSupabaseMock({ rpcResult: { data: 5, error: null } }).client);
-    expect(
-      (
-        await bootstrapAdmin(
-          new Request('http://localhost/api/admin/bootstrap', {
-            method: 'POST',
-            headers: { 'x-bootstrap-secret': 'wrong-secret-token-123456' },
-            body: JSON.stringify({ targetUserId: TEACHER_ID }),
+    try {
+      delete process.env.ADMIN_BOOTSTRAP_SECRET;
+      const disabled = await bootstrapAdmin(
+        new Request('http://localhost/api/admin/bootstrap', { method: 'POST', body: JSON.stringify({ targetUserId: TEACHER_ID }) }),
+      );
+      expect(disabled.status).toBe(404);
+
+      process.env.ADMIN_BOOTSTRAP_SECRET = SECRET;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      expect(
+        (
+          await bootstrapAdmin(
+            new Request('http://localhost/api/admin/bootstrap', {
+              method: 'POST',
+              headers: { 'x-bootstrap-secret': 'wrong-secret-token-123456' },
+              body: JSON.stringify({ targetUserId: TEACHER_ID }),
+            }),
+          )
+        ).status,
+      ).toBe(403);
+
+      mocks.createClient.mockResolvedValue(createSupabaseMock().client);
+      const missingKey = await bootstrapAdmin(
+        new Request('http://localhost/api/admin/bootstrap', {
+          method: 'POST',
+          headers: { 'x-bootstrap-secret': SECRET },
+          body: JSON.stringify({ targetUserId: TEACHER_ID }),
+        }),
+      );
+      expect(missingKey.status).toBe(503);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-service-role-test-key';
+      fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(5), { status: 200 }));
+      const first = await bootstrapAdmin(
+        new Request('http://localhost/api/admin/bootstrap', {
+          method: 'POST',
+          headers: { 'x-bootstrap-secret': SECRET },
+          body: JSON.stringify({ targetUserId: TEACHER_ID }),
+        }),
+      );
+      expect(first.status).toBe(200);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/\/rest\/v1\/rpc\/bootstrap_initial_admin$/),
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            Authorization: 'Bearer server-only-service-role-test-key',
           }),
-        )
-      ).status,
-    ).toBe(403);
+        }),
+      );
 
-    const first = await bootstrapAdmin(
-      new Request('http://localhost/api/admin/bootstrap', {
-        method: 'POST',
-        headers: { 'x-bootstrap-secret': SECRET },
-        body: JSON.stringify({ targetUserId: TEACHER_ID }),
-      }),
-    );
-    expect(first.status).toBe(200);
-
-    mocks.createClient.mockResolvedValue(
-      createSupabaseMock({ rpcResult: { data: null, error: { code: 'P0001', message: 'Bootstrap has already been completed' } } }).client,
-    );
-    const replay = await bootstrapAdmin(
-      new Request('http://localhost/api/admin/bootstrap', {
-        method: 'POST',
-        headers: { 'x-bootstrap-secret': SECRET },
-        body: JSON.stringify({ targetUserId: TEACHER_ID }),
-      }),
-    );
-    expect(replay.status).toBe(409);
+      fetchSpy.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 'P0001', message: 'Bootstrap has already been completed' }),
+          { status: 400 },
+        ),
+      );
+      const replay = await bootstrapAdmin(
+        new Request('http://localhost/api/admin/bootstrap', {
+          method: 'POST',
+          headers: { 'x-bootstrap-secret': SECRET },
+          body: JSON.stringify({ targetUserId: TEACHER_ID }),
+        }),
+      );
+      expect(replay.status).toBe(409);
+    } finally {
+      fetchSpy.mockRestore();
+      if (originalServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      else process.env.SUPABASE_SERVICE_ROLE_KEY = originalServiceKey;
+    }
   });
 });
