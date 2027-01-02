@@ -23,8 +23,9 @@ Apply migrations strictly in timestamp order before bootstrapping:
 3. `20270102133000_nexus_admin_rls_enforcement.sql` — replaces legacy `nexus.admin`/`nexus.audit` RLS policies, protects the final active global `manage_admins` holder from suspension, and guards `platform_admin` role assignments
 4. `20270102134000_nexus_admin_security_hardening.sql` — blocks direct forgery of `admin.*` audit actions and prevents `p_meta` from overwriting `resource` in `log_admin_security_read`
 5. `20270102182000_nexus_revoke_bootstrap_exec.sql` — revokes `EXECUTE` on `bootstrap_initial_admin` from `public`, `anon`, and `authenticated`, restricting it to trusted `service_role` or SQL Editor contexts
+6. `20270102182500_nexus_backfill_platform_admin_grants.sql` — idempotently backfills all five global capabilities (with `admin.grant` audit rows) for existing active global `platform_admin` users and locks `admin_bootstrap_state` once initialized (greenfield projects with zero global `platform_admin` users remain ready for bootstrap)
 
-Do **not** leave `20270102133000` applied without immediately completing Step 2 below, or existing admins will have no active `admin_permission_grants` rows.
+Do **not** leave `20270102133000` applied without also applying `20270102182500` (existing deployments) or completing Step 2 below (greenfield deployments), or administrators will have no active `admin_permission_grants` rows.
 
 ## 2. Authoritative one-time bootstrap procedure
 

@@ -157,5 +157,16 @@ describe('admin-grants schemas and helpers', () => {
     );
     expect(revokeSql).toContain("auth.role() = 'service_role'");
     expect(revokeSql).toContain('auth.uid() is null and auth.role() is null');
+
+    const backfillSql = readFileSync(
+      resolve(process.cwd(), '../../supabase/migrations/20270102182500_nexus_backfill_platform_admin_grants.sql'),
+      'utf8',
+    );
+    expect(backfillSql).toContain("where r.key = 'platform_admin'");
+    expect(backfillSql).toContain('and ur.org_unit_id is null');
+    expect(backfillSql).toContain('and ur.module_scope is null');
+    expect(backfillSql).toContain('and pr.is_active = true');
+    expect(backfillSql).toContain("insert into public.audit_events");
+    expect(backfillSql).toContain('update public.admin_bootstrap_state');
   });
 });
