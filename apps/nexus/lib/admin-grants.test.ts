@@ -142,7 +142,8 @@ describe('admin-grants schemas and helpers', () => {
     expect(sql).toContain("action not like 'admin.%'");
     expect(sql).toContain("action in ('user.suspend', 'user.unsuspend')");
     expect(sql).toContain("v_safe_meta || jsonb_build_object('resource', left(coalesce(p_resource, 'unknown'), 120))");
-    expect(sql).toContain('revoke execute on function public.bootstrap_initial_admin(uuid, text, text) from public, anon;');
+    expect(sql).toContain('revoke execute on function public.bootstrap_initial_admin(uuid, text, text) from public, anon, authenticated;');
+    expect(sql).toContain('grant execute on function public.bootstrap_initial_admin(uuid, text, text) to service_role;');
     expect(sql).toContain('revoke execute on function public.log_admin_security_read(text, jsonb) from public, anon;');
 
     const revokeSql = readFileSync(

@@ -5,14 +5,9 @@
 --   3. Prevent caller p_meta from overwriting the trusted 'resource' field in log_admin_security_read().
 --
 -- Architectural decision (bootstrap_initial_admin EXECUTE privilege):
---   Because apps/nexus intentionally uses only the SSR authenticated Supabase client
---   (@campuz360/auth/server) without a SUPABASE_SERVICE_ROLE_KEY client, EXECUTE remains
---   granted to authenticated (never anon/public). Note: timingSafeEqual in
---   POST /nexus/api/admin/bootstrap does NOT protect direct PostgREST RPC calls; SQL
---   equality (<>) is used inside Postgres. Revoking EXECUTE from authenticated and
---   restricting bootstrap_initial_admin to service_role requires an approved server-only
---   privileged client design decision. Until then, keep ADMIN_BOOTSTRAP_SECRET unset and
---   admin_bootstrap_state.secret_hash NULL after initialization.
+--   EXECUTE is revoked from public, anon, and authenticated (granted to service_role only).
+--   Bootstrap runs exclusively from a trusted server (SUPABASE_SERVICE_ROLE_KEY) or
+--   trusted Supabase SQL Editor context.
 
 -- 1. Require an active caller profile inside bootstrap_initial_admin() itself.
 create or replace function public.bootstrap_initial_admin(
@@ -108,8 +103,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.bootstrap_initial_admin(uuid, text, text) from public, anon;
-grant execute on function public.bootstrap_initial_admin(uuid, text, text) to authenticated;
+revoke execute on function public.bootstrap_initial_admin(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.bootstrap_initial_admin(uuid, text, text) to service_role;
 
 -- 2. Block direct PostgREST forgery of reserved admin.* actions and bind each
 --    legitimate Nexus action to its matching granular admin capability.
