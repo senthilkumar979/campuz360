@@ -84,6 +84,19 @@ function createSupabaseStub() {
           }),
         };
       }
+      if (table === 'campus_memberships') {
+        return {
+          select: () => ({
+            eq: () => ({
+              is: () => ({
+                order: () => ({
+                  limit: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
       if (table === 'org_units') {
         return { select: () => ({ order: () => Promise.resolve({ data: [] }) }) };
       }

@@ -20,6 +20,7 @@ import {
 import { redirect } from 'next/navigation';
 import { signOutAction } from './actions';
 import { ModuleNameCell } from './ModuleNameCell';
+import { hasActiveHodDepartment } from '../lib/classes-queries';
 import { loadCampusInboxPreview } from '../lib/inbox-preview';
 import { nexusNav } from '../lib/nav';
 
@@ -46,6 +47,11 @@ export default async function NexusHome({
   ]);
 
   const inbox = await loadCampusInboxPreview(user.id);
+  const permissionKeys: string[] = permissions;
+  const canShowHodClasses =
+    permissionKeys.includes('nexus.access') && !permissionKeys.includes('organisation.manage')
+      ? await hasActiveHodDepartment(user.id)
+      : false;
   const isAdmin = permissions.includes('nexus.admin');
   const sortKey = sort as (typeof MODULE_SORTS)[number];
   const accessible = MODULES.filter((module) => permissions.includes(module.permission)).sort((left, right) =>
@@ -66,7 +72,7 @@ export default async function NexusHome({
       color="#00b3ee"
       homeHref="/nexus"
       currentPath="/nexus"
-      nav={nexusNav(permissions)}
+      nav={nexusNav(permissions, false, canShowHodClasses)}
       permissions={permissions}
       {...inbox}
     >

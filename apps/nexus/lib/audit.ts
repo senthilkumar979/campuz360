@@ -33,6 +33,9 @@ const ACTION_META: Record<string, { label: string; tone: AuditTone }> = {
   'role.grant': { label: 'Role granted', tone: 'success' },
   'role.revoke': { label: 'Role revoked', tone: 'warn' },
   'user.suspend': { label: 'User suspended', tone: 'warn' },
+  'student.class.assign': { label: 'Student assigned', tone: 'success' },
+  'student.class.transfer': { label: 'Student transferred', tone: 'accent' },
+  'student.class.bulk_assign': { label: 'Bulk placement committed', tone: 'success' },
 };
 
 /** Map raw action keys to readable labels and badge tones. */

@@ -11,6 +11,7 @@ import { updateProfileAction } from '../actions';
 import { AvatarUploadForm } from './AvatarUploadForm';
 import { loadCampusInboxPreview } from '@/lib/inbox-preview';
 import { nexusNav } from '@/lib/nav';
+import { loadOwnStudentPlacement } from '@/lib/student-memberships-queries';
 
 export default async function ProfilePage({
   searchParams,
@@ -42,7 +43,10 @@ export default async function ProfilePage({
   const avatarErrorMessage = getAvatarErrorMessage(avatarError);
   const avatarUpdated = avatar === 'updated';
   const initials = getInitials(profile?.display_name, profile?.email ?? user.email);
-  const inbox = await loadCampusInboxPreview(user.id);
+  const [inbox, placement] = await Promise.all([
+    loadCampusInboxPreview(user.id),
+    loadOwnStudentPlacement(user.id),
+  ]);
 
   return (
     <ModuleChrome title="Nexus" moduleId="nexus" color="#00b3ee" homeHref="/nexus" currentPath="/nexus/profile" nav={nexusNav(permissions)} permissions={permissions} {...inbox}>
@@ -99,6 +103,15 @@ export default async function ProfilePage({
               />
             </div>
           </div>
+          {placement ? (
+            <div className="rounded-2xl bg-bg p-4 md:col-span-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mut">Academic placement (read-only)</p>
+              <p className="mt-2 font-bold text-ink">
+                {placement.departmentName} ({placement.departmentCode}) · {placement.className} ({placement.classCode})
+              </p>
+              <p className="mt-1 text-xs text-mut">Academic year {placement.academicYear}</p>
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2 border-t border-line px-6 py-4">
           <FormModal label="Change photo" className="group">

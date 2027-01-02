@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Card, EmptyState, Input, Label, Select } from '@campuz360/ui';
 import {
@@ -62,6 +63,14 @@ export function OrgNodeInspector({ snapshot, department }: OrgNodeInspectorProps
           <Badge>{department.departmentType}</Badge>
           <Badge>{classesForDept.length} {classesForDept.length === 1 ? 'class' : 'classes'}</Badge>
         </div>
+        {department.hasStudents ? (
+          <Link
+            href={`/organisation/classes?departmentId=${department.id}`}
+            className="inline-block pt-1 text-xs font-semibold text-primary-dark underline-offset-2 hover:underline"
+          >
+            Manage classes →
+          </Link>
+        ) : null}
       </div>
 
       <form action={updateDepartmentAction} key={`edit-${department.id}-${department.code}`} className="space-y-2.5">

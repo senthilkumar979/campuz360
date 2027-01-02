@@ -68,7 +68,10 @@ export default async function CommunityPage({
       error: postsError,
     } = await supabase
       .from('sphere_posts')
-      .select('*, sphere_comments(*), profiles:author_id(display_name)', { count: 'exact' })
+      .select(
+        '*, sphere_comments(*, profiles:author_id(display_name)), profiles:author_id(display_name)',
+        { count: 'exact' },
+      )
       .eq('community_id', id)
       .order('created_at', { ascending: false })
       .range(from, to);

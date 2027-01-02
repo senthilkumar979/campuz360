@@ -18,7 +18,15 @@ export interface CommunityPost {
   created_at: string;
   author_id: string;
   profiles?: { display_name: string | null } | null;
-  sphere_comments?: { id: string; author_id: string; body: string; created_at?: string }[] | null;
+  sphere_comments?:
+    | {
+        id: string;
+        author_id: string;
+        body: string;
+        created_at?: string;
+        profiles?: { display_name: string | null } | null;
+      }[]
+    | null;
 }
 
 interface CommunityPostCardProps {
@@ -85,16 +93,20 @@ export const CommunityPostCard = ({
   >
     <RichTextView value={post.body} />
     <div className="mt-4 space-y-2 border-t border-line pt-3">
-      {(post.sphere_comments ?? []).map((comment) => (
-        <p key={comment.id} className="text-sm">
-          <b>{comment.author_id.slice(0, 6)}</b>: {comment.body}
-          {comment.created_at ? (
-            <span className="ml-2 text-xs text-mut">
-              {formatCampusDateTime(comment.created_at)}
-            </span>
-          ) : null}
-        </p>
-      ))}
+      {(post.sphere_comments ?? []).map((comment) => {
+        const authorName = comment.profiles?.display_name?.trim() || 'Member';
+
+        return (
+          <p key={comment.id} className="min-w-0 text-sm break-words">
+            <b>{authorName}</b>: {comment.body}
+            {comment.created_at ? (
+              <span className="ml-2 text-xs text-mut">
+                {formatCampusDateTime(comment.created_at)}
+              </span>
+            ) : null}
+          </p>
+        );
+      })}
       {canComment ? (
         <CampusToastForm
           action={commentAction}
